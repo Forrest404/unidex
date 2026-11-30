@@ -15,7 +15,7 @@
 
 static const int HOME = -1, NO_CARD = -2, WELCOME = -3;
 RTC_DATA_ATTR static int current = HOME;  // open app, HOME, NO_CARD or WELCOME
-RTC_DATA_ATTR static uint8_t welcomePage; // WELCOME: 0 the buttons, 1 setting it up (the phone portal, or the website)
+RTC_DATA_ATTR static uint8_t welcomePage; // WELCOME: 0 the buttons, 1 getting an OpenAI key, 2 setting it up on a phone
 RTC_DATA_ATTR static int noCardFor;       // the app that couldn't open
 RTC_DATA_ATTR static int selected;        // highlighted app on the home screen
 static const int NOWHERE = -99;
@@ -114,6 +114,20 @@ static void drawSplash() {
 // --- welcome: the first start of a new (or factory reset) device ---
 
 static const char *const SITE = "tools.unidex.shop";
+static const char *const KEY_URL = "https://platform.openai.com/api-keys";
+static bool welcomeSkipAsk;           // hold A asked "Skip setup?"
+static const char *welcomeWhy = "";  // page 2 without the hotspot: why it didn't start
+
+// A QR code (version 3: 29x29 modules, up to 53 characters), centred, `scale` px a module, its top at y.
+static void drawQr(const char *text, int scale, int16_t y) {
+  QRCode qr;
+  uint8_t modules[qrcode_getBufferSize(3)];
+  if (qrcode_initText(&qr, modules, 3, ECC_LOW, text) != 0) return;
+  const int16_t x0 = (display.width() - qr.size * scale) / 2;
+  for (uint8_t r = 0; r < qr.size; r++)
+    for (uint8_t c = 0; c < qr.size; c++)
+      if (qrcode_getModule(&qr, c, r)) display.fillRect(x0 + c * scale, y + r * scale, scale, scale, BLACK);
+}
 
 static void drawWelcomeButtons() {
   drawHeader("Welcome");
@@ -131,53 +145,73 @@ static void drawWelcomeButtons() {
   drawHints("next", "next", "");
 }
 
+// Page 1: make an OpenAI key first, while the phone is still online (on the hotspot it won't be), and copy it.
+static void drawWelcomeKey() {
+  drawHeader("Get an OpenAI key");
+  drawQr(KEY_URL, 3, CONTENT_TOP + 6);
+  display.setFont(FONT_SMALL);
+  drawCenteredLine("Make a key, copy it", 134);
+  display.setFont(FONT_TINY);
+  drawCenteredLine("Have one already? Press B", 152);
+  drawHints("back", "next", "");
+}
+
+// Page 2: the device's own WiFi, where a phone pastes the key and picks the WiFi (or a computer, at the website).
 static void drawWelcomeSite() {
-  if (phoneOn()) {  // the device's own WiFi: a phone sets it up, or a computer at the website
+  if (phoneOn()) {
     phoneDraw("Set it up", SITE);
     drawHints("back", "done", "");
     return;
   }
-  drawHeader("Set it up");  // no hotspot (battery low, or the emulator): the website
-  QRCode qr;
-  uint8_t modules[qrcode_getBufferSize(3)];
-  const String url = String("https://") + SITE;
-  if (qrcode_initText(&qr, modules, 3, ECC_LOW, url.c_str()) == 0) {  // version 3: 29x29, 3 px each
-    const int scale = 3, x0 = (display.width() - qr.size * scale) / 2, y0 = CONTENT_TOP + 6;
-    for (uint8_t y = 0; y < qr.size; y++)
-      for (uint8_t x = 0; x < qr.size; x++)
-        if (qrcode_getModule(&qr, x, y)) display.fillRect(x0 + x * scale, y0 + y * scale, scale, scale, BLACK);
+  drawHeader("Set it up");
+  if (*welcomeWhy) {  // it didn't start (the emulator, say): set it up later instead
+    drawEmpty("Can't set up here", welcomeWhy, "Later: Settings, hold B");
+    drawHints("back", "start", "");
+  } else if (batteryTooLow()) {  // B tries again, once it's plugged in
+    drawEmpty("Battery low", "Plug it in, then", "press B");
+    drawHints("back", "retry", "");
+  } else {  // no phone for a few minutes: it went off
+    drawEmpty("Its WiFi went off", "B turns it on again");
+    drawHints("back", "on", "");
   }
-  display.setFont(FONT_TINY);
-  drawCentered(SITE, 135);  // over USB from a computer
-  drawCentered("or on a phone: Settings, hold B", 151);
-  drawHints("previous", "start", "");
 }
 
 static void drawWelcome() {
   if (welcomePage == 0) drawWelcomeButtons();
+  else if (welcomePage == 1) drawWelcomeKey();
   else drawWelcomeSite();
+  if (welcomeSkipAsk) {
+    drawSheet("Skip setup?", "Set it up later:", "Settings, hold B");
+    display.fillRect(0, HINTS_TOP, display.width(), display.height() - HINTS_TOP, WHITE);  // the page's hints go
+    drawHints("keep", "skip", "");
+  }
 }
 
 void launcherShowWelcome() {
   if (current >= 0) open()->onExit();
   current = WELCOME;
   welcomePage = 0;
+  welcomeSkipAsk = false;
+  storagePutInt("welcome_due", 1);  // until it's finished: a restart on the way brings it back
   displayShow(drawWelcome, true);
 }
 
-// "Set it up": the phone portal on its Setup tab, if the battery allows (else the website's QR code instead).
+// "Set it up": the phone portal, if the battery allows.
 static void welcomeSetUp() {
-  welcomePage = 1;
-  if (!batteryTooLow()) phoneStart(PhoneTab::Setup);
+  welcomePage = 2;
+  const char *why = batteryTooLow() ? nullptr : phoneStart(PhoneTab::Welcome);
+  welcomeWhy = why ? why : "";
 }
 
 static void goHome();
 
-// The first screens are done (B, hold A, or Done on the phone). WiFi or keys set up on a phone: Settings checks
+// The first screens are done (B, skipped, or Done on the phone). WiFi or keys set up on a phone: Settings checks
 // them first, over the home screen.
 static void welcomeDone() {
   phoneStop();
+  welcomeSkipAsk = false;
   storagePutInt("welcomed", 1);
+  storageRemoveKey("welcome_due");
   if (!phoneChanged()) return goHome();
   current = HOME;  // where the checks' Exit goes back to
   settingsShowChecks();
@@ -185,6 +219,7 @@ static void welcomeDone() {
 }
 
 static bool firstStart() {
+  if (storageGetInt("welcome_due", 0)) return true;  // started and not finished
   // A device that has used a card already (every one before this screen existed) has "sd_copied" set.
   return !storageGetInt("welcomed", 0) && !storageGetInt("sd_copied", 0);
 }
@@ -313,13 +348,28 @@ void launcherHandle(Event e) {
   *toastText = 0;  // any press clears a message
   if (current == WELCOME) {
     phoneActivity();  // a press keeps the hotspot up
-    if (e == Event::ALong || (e == Event::BShort && welcomePage == 1)) {  // done (hold A skips it)
-      welcomeDone();
-    } else if (e == Event::AShort || e == Event::BShort) {
-      if (welcomePage == 0) welcomeSetUp();
-      else phoneStop(), welcomePage = 0;
-      displayShow(drawWelcome, false);
+    if (welcomeSkipAsk) {  // "Skip setup?": B (or hold A again, home) skips, anything else keeps going
+      welcomeSkipAsk = false;
+      if (e == Event::BShort || e == Event::ALong) welcomeDone();
+      else displayShow(drawWelcome, false);
+      return;
     }
+    if (e == Event::ALong) {
+      welcomeSkipAsk = true;
+    } else if (e == Event::BShort && welcomePage == 2) {
+      if (phoneOn() || *welcomeWhy) return welcomeDone();  // done (or, where it can't start, start anyway)
+      welcomeSetUp();                                      // plugged in now, or it went off: try again
+    } else if (e == Event::BShort && welcomePage == 1) {
+      welcomeSetUp();
+    } else if (e == Event::AShort && welcomePage > 0) {  // back
+      if (welcomePage == 2) phoneStop();
+      welcomePage--;
+    } else if (e == Event::AShort || e == Event::BShort) {
+      welcomePage = 1;
+    } else {
+      return;
+    }
+    displayShow(drawWelcome, false);
     return;
   }
   if (current == NO_CARD) {

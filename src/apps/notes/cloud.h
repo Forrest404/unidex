@@ -18,7 +18,7 @@ struct NoteText {
 // (OpenAI Whisper or ElevenLabs Scribe, the "transcribe" setting).
 const char *cloudTranscribe(const NetPart *audio, int nParts, String &text);
 // The chosen transcriber's key setting ("openai_key" or "elevenlabs_key"), and nullptr when it's saved or else
-// the line for the screen ("Setup: add OpenAI key").
+// the line for the screen ("Add a key: Settings").
 const char *cloudTranscribeKey();
 const char *cloudTranscribeMissing();
 // Title, summary, cleaned body, topics and event, with the provider chosen on the website. With cleanup

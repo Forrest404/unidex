@@ -119,7 +119,7 @@ static void drawList() {
       case RESET_ROW: drawRow(i, sel, "Reset data", ">"); break;
     }
   }
-  drawHints("next", cursor == SLEEP || cursor == SAVER || cursor == INVERT || cursor == ALERTS || cursor == RINGTONE || cursor == LANGUAGE ? "change" : "open", "phone");
+  drawHints("next", cursor == SLEEP || cursor == SAVER || cursor == INVERT || cursor == ALERTS || cursor == RINGTONE || cursor == LANGUAGE ? "change" : "open", "setup");
 }
 
 // Sync: the clock from the internet, then this week's events from the calendar link (src/apps/timetable/callink.h).

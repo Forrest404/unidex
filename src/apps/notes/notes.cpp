@@ -245,7 +245,7 @@ static void drawMain() {
     drawCentered("Hold B", 92);
     display.setFont(FONT_SMALL);
     String line = ascii(message);
-    if (!line.length() && !credWifiAny()) line = "Setup: add your WiFi";
+    if (!line.length() && !credWifiAny()) line = "Add WiFi: Settings";
     else if (!line.length() && cloudTranscribeMissing()) line = cloudTranscribeMissing();
     else if (!line.length() && !hasCard()) line = githubOn() ? "No SD card: GitHub only" : "No SD card: nothing is kept";
     else if (!line.length() && waiting()) line = String(waiting()) + " waiting: sends on WiFi";

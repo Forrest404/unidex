@@ -423,8 +423,8 @@ static void drawWorking() {
 // Records while B is held, then has it transcribed over WiFi (blocking: a few seconds). nullptr with the words in
 // `heard`, or why not, for a toast.
 static const char *hear(String &heard) {
-  if (!credWifiAny()) return "Setup: add WiFi";  // (toasts: 160 px)
-  if (cloudTranscribeMissing()) return "Setup: add a key";
+  if (!credWifiAny()) return "Add WiFi: Settings";  // (toasts: 160 px)
+  if (cloudTranscribeMissing()) return "Add a key: Settings";
   if (jobBusy() || netClaimed()) return "Busy: try again";
   if (const char *low = batteryTooLow()) return low;
   if (!jobCanTake()) return "Still saving a note";

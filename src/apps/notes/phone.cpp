@@ -203,7 +203,10 @@ static void sendPage(WiFiClient &c) {
   static const char NOTES_MARK[] = "/*NOTES*/null", TAB_MARK[] = "/*TAB*/'notes'";
   const char *notesAt = strstr(PHONE_PAGE, NOTES_MARK), *tabAt = strstr(PHONE_PAGE, TAB_MARK);
   const char *afterNotes = notesAt + sizeof NOTES_MARK - 1, *afterTab = tabAt + sizeof TAB_MARK - 1;
-  const char *tabName = tab == PhoneTab::Setup ? "'setup'" : tab == PhoneTab::Settings ? "'settings'" : "'notes'";
+  const char *tabName = tab == PhoneTab::Setup      ? "'setup'"
+                        : tab == PhoneTab::Settings ? "'settings'"
+                        : tab == PhoneTab::Welcome  ? "'welcome'"
+                                                    : "'notes'";
   const char *end = PHONE_PAGE + sizeof PHONE_PAGE - 1;
   const String head = header(200, "text/html; charset=utf-8", (notesAt - PHONE_PAGE) + listJson.length() +
                                                                  (tabAt - afterNotes) + strlen(tabName) + (end - afterTab));
@@ -693,6 +696,11 @@ static void serveHttp() {
 }
 
 static void drawLooking() {
+  if (tab == PhoneTab::Welcome) {
+    drawHeader("Set it up");
+    drawEmpty("Starting its WiFi", "for your phone");
+    return;
+  }
   drawHeader("Phone");
   drawEmpty("Looking for WiFi", "for the app store");
 }
@@ -705,9 +713,15 @@ const char *phoneStart(PhoneTab startTab) {
   if (name.length() && !checkName(name.c_str())) strlcpy(ssid, name.c_str(), sizeof ssid);
   else strlcpy(ssid, defaultName().c_str(), sizeof ssid);
   // No look-alike characters (l/1, O/0), so it can be typed from the screen if the camera can't scan.
+  // A new one each start, but the first-start screens keep theirs: going back a page and on again mustn't change
+  // the code a phone has already joined with.
   static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";
-  for (size_t i = 0; i < sizeof password - 2; i++) password[i] = ALPHABET[esp_random() % (sizeof ALPHABET - 1)];
-  password[sizeof password - 2] = 0;
+  static bool welcomeMade;  // `password` is the one a Welcome start made
+  if (!(tab == PhoneTab::Welcome && welcomeMade)) {
+    for (size_t i = 0; i < sizeof password - 2; i++) password[i] = ALPHABET[esp_random() % (sizeof ALPHABET - 1)];
+    password[sizeof password - 2] = 0;
+  }
+  welcomeMade = tab == PhoneTab::Welcome;
   snprintf(joinCode, sizeof joinCode, "WIFI:T:WPA;S:%s;P:%s;;", ssid, password);
   buildList();  // reads the card once, before the radio starts
   netOff();
@@ -724,7 +738,7 @@ const char *phoneStart(PhoneTab startTab) {
   // from a note ("Open on phone" should open at once), nor when none of the saved networks is in range: then the
   // hotspot starts straight away, and the Apps tab shows the store's list from last time.
   online = false;
-  if (savedNearby) {
+  if (savedNearby && tab != PhoneTab::Welcome) {  // (first start: no Apps tab, so no wait to join)
     WiFi.setAutoReconnect(false);  // a drop mustn't send it looking on other channels, taking the hotspot along
     online = !netConnect();
     if (online) appfetchCatalogue();  // if it fails, the list saved last time is shown

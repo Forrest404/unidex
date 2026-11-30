@@ -264,6 +264,7 @@ max-width:560px;margin:0;padding:7px 9px 7px 16px;min-height:66px}
 .top{display:block;margin-top:34px;padding-top:0}.top>.pill{margin-top:18px}
 .grid{grid-template-columns:1fr}.card{border-radius:22px}.title{font-size:21px}
 #open{padding:0 14px 120px}}
+body.first .nav{display:none}.more{color:var(--accent);font-weight:600;text-decoration:none}
 </style></head><body>
 <div class="wrap">
 <nav class="nav"><div class="brand">unidex</div><div class="navlinks">
@@ -273,6 +274,18 @@ max-width:560px;margin:0;padding:7px 9px 7px 16px;min-height:66px}
 <a class="navlink" id="nTools" href="#tools"><svg viewBox="0 0 24 24"><path d="M18.5 3.5a2.1 2.1 0 013 3L11 17l-4-4z"/><path d="M7 13c-2 0-3.5 1.5-3.5 3.5 0 1.5-1 2.5-1 2.5h4c2 0 3.5-1.5 3.5-3.5"/></svg><span class="navlabel">Tools</span></a>
 <a class="navlink" id="nApps" href="#apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></svg><span class="navlabel">Apps</span></a>
 </div></nav>
+<section id="tabWelcome" class="hidden">
+<div class="top"><div><div class="sub">Two steps and it’s ready</div><h1>Set up your unidex.</h1></div></div>
+<div class="stack">
+<div class="card"><div class="ch"><i class="ic lilac"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r=".9"/></svg></i><div><div class="hrow"><h2>1. Your WiFi</h2><span class="tag" id="wWifiTag"></span></div><p class="hint" id="wWifiHint">Pick your network and type its password.</p></div></div>
+<div id="wNetBox"><div class="near" id="wNear"></div>
+<label class="field"><span>Network name</span><input class="input" id="wSsid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<div class="field"><label for="wPass"><span>Password</span></label><div class="pw"><input class="input" id="wPass" type="password" maxlength="128" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="peek" id="wPeek">Show</button></div></div></div></div>
+<div class="card"><div class="ch"><i class="ic sand"><svg viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l8.5-8.5M16.5 7l2.5 2.5M14 9.5l2 2"/></svg></i><div><div class="hrow"><h2>2. OpenAI key</h2><span class="tag" id="wKeyTag"></span></div><p class="hint">Paste the key you just made. One key does it all: notes, their tidy-up and the assistant.</p></div></div>
+<label class="field"><span>Key <i>(starts with sk-)</i></span><input class="input" id="wKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
+<div class="finish"><button class="btn primary wide" id="wGo">Finish</button><p class="say" id="wSay" role="status"></p>
+<p class="hint" id="wTime">&nbsp;</p><p class="hint"><a class="more" href="#setup">More options</a>: eduroam, Claude, ElevenLabs, GitHub.</p></div>
+</div></section>
 <section id="tabNotes">
 <div class="top"><div><div class="sub">Voice notes on your unidex</div><h1>Notes.</h1></div><div class="pill" id="count">&nbsp;</div></div>
 <div class="toolbar"><div class="find"><input id="q" class="search" type="search" placeholder="Search notes…" aria-label="Search notes" autocomplete="off" autocorrect="off" enterkeyhint="search">
@@ -458,7 +471,7 @@ $('oq').classList.toggle('hidden',!(full&&o.q));$('oq').open=false;if(full)body(
 $('otxt').href='/note.txt?id='+encodeURIComponent(o.id);$('otxt').classList.toggle('hidden',!!o.p);
 var src='/audio?id='+encodeURIComponent(o.id),au=$('au');if(au.getAttribute('src')!=src){au.pause();au.setAttribute('src',src);$('oa').classList.remove('hidden')}
 $('owav').href=src+'&dl=1'}
-function route(){var h=decodeURIComponent(location.hash.slice(1)),t=h=='settings'||h=='setup'||h=='tools'||h=='apps'?h:'notes',id=t=='notes'?h:'',box=$('open');
+function route(){var h=decodeURIComponent(location.hash.slice(1)),t=h=='settings'||h=='setup'||h=='tools'||h=='apps'||h=='welcome'?h:'notes',id=t=='notes'?h:'',box=$('open');
 showTab(t);closeSheet();
 if(!id){document.body.classList.remove('reading');box.classList.add('gone');cur=null;$('au').pause();return}
 var stub=byId[id]||cache[id];if(!stub&&!cache[id]){load(id).then(function(){route()},function(){toast('Couldn’t open that note');history.back()});return}
@@ -477,9 +490,9 @@ $('q').oninput=render;window.onhashchange=route;$('au').onerror=function(){if(th
 // --- Settings and Setup: what /setup.json says, saved with a POST each ---
 var S=null,asked=0,offset=null,editing=-1,SLOTS=5;
 var CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function showTab(t){[['notes','Notes'],['settings','Settings'],['setup','Setup'],['tools','Tools'],['apps','Apps']].forEach(function(x){var on=x[0]==t,a=$('n'+x[1]);
+function showTab(t){document.body.classList.toggle('first',t=='welcome');$('tabWelcome').classList.toggle('hidden',t!='welcome');[['notes','Notes'],['settings','Settings'],['setup','Setup'],['tools','Tools'],['apps','Apps']].forEach(function(x){var on=x[0]==t,a=$('n'+x[1]);
 $('tab'+x[1]).classList.toggle('hidden',!on);a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-document.title=t=='notes'?'unidex':t=='settings'?'Settings · unidex':t=='tools'?'Tools · unidex':t=='apps'?'Apps · unidex':'Setup · unidex';
+document.title=t=='notes'?'unidex':t=='welcome'?'Set up · unidex':t=='settings'?'Settings · unidex':t=='tools'?'Tools · unidex':t=='apps'?'Apps · unidex':'Setup · unidex';
 if(t!='notes'&&!asked)loadSetup();if(t=='tools'&&!P)pLoad(),bList();if(t=='apps')aLoad()}
 function lost(on){$('lost').classList.toggle('hidden',!on)}
 function post(path,data){var b=Object.keys(data).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(data[k])}).join('&');
@@ -499,7 +512,7 @@ function tag(id,on,yes,no){var e=$(id);if(!e)return;e.textContent=on?yes:no;e.cl
 // Remove buttons: the first tap asks, a second within 4 s does it.
 function twoTap(b,ask,go){if(b.dataset.armed){delete b.dataset.armed;clearTimeout(b.tm);return go()}
 b.dataset.armed=1;b.dataset.t0=b.textContent;b.textContent=ask;b.tm=setTimeout(function(){delete b.dataset.armed;b.textContent=b.dataset.t0},4000)}
-function loadSetup(){asked=1;return fetch('/setup.json').then(function(r){return r.json()}).then(function(o){var first=!S;S=o;lost(false);drawSettings();drawSetup();if(first)fixTime()},
+function loadSetup(){asked=1;return fetch('/setup.json').then(function(r){return r.json()}).then(function(o){var first=!S;S=o;lost(false);drawSettings();drawSetup();drawWelcome();if(first)fixTime()},
 function(){lost(true)})}
 // Settings: each change is saved as it's made.
 function drawSettings(){setRadio('sleep',S.sleep);$('vol').max=S.volumeMax;$('vol').value=S.volume;$('volv').textContent=S.volume?S.volume:'Off';
@@ -517,7 +530,8 @@ $('inv').onchange=function(){$('mini').classList.toggle('inv',this.checked);save
 // The device's clock: set from this phone's when it's unset or more than a minute out.
 function clock(){var t=new Date(Date.now()+(offset||0)*1000);$('clock').textContent=offset==null?'Not set yet':t.toLocaleString(undefined,
 {weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});$('miniT').textContent=offset==null?'--:--':
-('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);tag('timeTag',offset!=null&&Math.abs(offset)<60,'Right','Not set')}
+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);tag('timeTag',offset!=null&&Math.abs(offset)<60,'Right','Not set');
+$('wTime').textContent=offset!=null&&Math.abs(offset)<60?'Its clock is set from this phone.':''}
 function setTime(auto){var b=$('setTime');busy(b,true,'Setting…');post('/time',{t:Math.round(Date.now()/1000)}).then(function(){offset=0;clock();
 if(auto)tell('timeSay','Set from this phone’s clock.','ok');busy(b,false);if(!auto)saved(b)},function(e){busy(b,false);tell('timeSay',e.message,'bad')})}
 function fixTime(){offset=S.time?S.time-Date.now()/1000:null;clock();if(offset==null||Math.abs(offset)>60)setTime(true)}
@@ -604,6 +618,24 @@ if(p)return tell(say,p,'bad');if(!Object.keys(v).length)return tell(say,'Nothing
 busy(b,true);post('/set',v).then(loadSetup).then(function(){tell(say,'');saved(b)},function(e){busy(b,false);tell(say,e.message,'bad')})}});
 $('clearAll').onclick=function(){var b=this;twoTap(b,'Tap again to remove it all',function(){busy(b,true,'Removing…');
 post('/clear',{}).then(loadSetup).then(function(){busy(b,false);tell('clearSay','Removed. WiFi and keys are gone from this unidex.','ok')},function(e){busy(b,false);tell('clearSay',e.message,'bad')})})};
+// --- First start: the WiFi and one OpenAI key, then Done in one go ---
+var wWarned='';
+function drawWelcome(){var a=nets(),k=C('openai_key');$('wNetBox').classList.toggle('hidden',a.length>0);
+$('wWifiHint').textContent=a.length?'Saved: '+a.map(function(n){return n.ssid}).join(', ')+'.':'Pick your network and type its password.';
+tag('wWifiTag',a.length,'Saved','Not yet');tag('wKeyTag',k.set,'Saved','Not yet');$('wKey').placeholder=k.set?'Saved, ends in '+k.v+'. Blank keeps it':'Paste it here';
+var near=$('wNear');near.textContent='';(S.nearby||[]).slice(0,8).forEach(function(n){var b=el('button','topic',n);b.type='button';
+b.onclick=function(){$('wSsid').value=n;$('wPass').focus()};near.appendChild(b)})}
+$('wPeek').onclick=function(){var p=$('wPass'),show=p.type=='password';p.type=show?'text':'password';this.textContent=show?'Hide':'Show'};
+// Something left empty is asked about once; a second Finish goes ahead without it.
+function wAsk(id,text){if(wWarned==id)return false;wWarned=id;tell('wSay',text,'bad');return true}
+$('wGo').onclick=function(){var b=this,ssid=$('wSsid').value.trim(),pass=$('wPass').value,k=$('wKey').value.trim(),v={};
+if(!nets().length){if(!ssid){tell('wSay','Pick your WiFi or type its name.','bad');return $('wSsid').focus()}
+if(!pass&&wAsk('pass','No password? Press Finish again if the network is open.'))return $('wPass').focus();
+v.wifi_ssid=ssid;v.wifi_pass=pass;v.wifi_user='';v.wifi_ca=''}
+if(k&&k.indexOf('sk-')){tell('wSay','OpenAI keys start with sk-. Copy the whole key.','bad');return $('wKey').focus()}
+if(k)v.openai_key=k;else if(!C('openai_key').set&&wAsk('key','No key? Notes won’t be written down. Press Finish again to add it later.'))return $('wKey').focus();
+busy(b,true,'Saving…');tell('wSay','');(Object.keys(v).length?post('/set',v):Promise.resolve()).then(function(){return post('/done',{})})
+.then(function(){$('bye').classList.remove('hidden')},function(e){busy(b,false);tell('wSay',e.message,'bad')})};
 function done(b){busy(b,true,'Closing…');post('/done',{}).then(function(){$('bye').classList.remove('hidden')},function(e){busy(b,false);toast(e.message)})}
 // --- Tools: the badge maker and the Pet, made on the phone and sent with a POST ---
 // The badge: a photo -> 200x200 grey -> black and white (dithered if it's a photo) -> a 1-bit BMP, as the website's

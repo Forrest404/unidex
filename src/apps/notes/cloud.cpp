@@ -87,7 +87,7 @@ const char *cloudTranscribeKey() { return useScribe() ? "elevenlabs_key" : "open
 
 const char *cloudTranscribeMissing() {
   if (credHas(cloudTranscribeKey())) return nullptr;
-  return useScribe() ? "Setup: ElevenLabs key" : "Setup: add OpenAI key";
+  return "Add a key: Settings";  // (OpenAI's, or ElevenLabs' if that writes notes down)
 }
 
 struct FormField {

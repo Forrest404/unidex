@@ -290,8 +290,8 @@ static void think(int16_t *samples, size_t count) {
 
 // Why it can't listen now, or nullptr.
 static const char *cantListen() {
-  if (!agentReady()) return "Add your keys on the Setup page";
-  if (!credWifiAny()) return "The agent needs WiFi: Setup";
+  if (!agentReady()) return "Add a key: Settings";
+  if (!credWifiAny()) return "Add WiFi: Settings";
   if (jobBusy() || netClaimed()) return "WiFi busy: try again soon";
   if (const char *low = batteryTooLow()) return low;
   if (!jobCanTake()) return "Still saving a note";

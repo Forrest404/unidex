@@ -296,8 +296,8 @@ static void record() {
 
 // The ones waiting for WiFi, sent now (B on their row) or every RETRY_S by themselves. Quiet: no toast if it can't.
 static bool sendWaiting(bool quiet) {
-  const char *why = !credWifiAny() ? "Setup: add WiFi"
-                    : keyMissing() ? "Setup: add a key"  // OpenAI's or ElevenLabs'
+  const char *why = !credWifiAny() ? "Add WiFi: Settings"
+                    : keyMissing() ? "Add a key: Settings"  // OpenAI's or ElevenLabs'
                     : jobBusy() || netClaimed() ? "Busy: try again"
                     : batteryTooLow();
   if (!why && !jobStartReminders("", nullptr, 0)) why = "Busy: try again";
@@ -606,7 +606,7 @@ static void draw() {
     String why = failed;  // the job's reason ("no OpenAI key"), as a line
     why.setCharAt(0, toupper(why[0]));
     drawSheet(kept ? "Not added yet" : "Not added", fitText(why.c_str(), display.width() - 2 * MARGIN - 16).c_str(),
-              !kept ? "Hold B to try again" : keyMissing() ? "Add a key in Setup." : "It tries again later.");
+              !kept ? "Hold B to try again" : keyMissing() ? "Add a key: Settings." : "It tries again later.");
     drawHints("ok", "ok", kept ? "" : "again");
   } else if (screen == CLEAR) {
     const int n = doneCount();

@@ -8,7 +8,7 @@
 // shows it as a QR code the phone's camera joins with. Started from Settings, the device first joins the saved WiFi
 // (for the Apps tab, which installs from the store over it) and puts the hotspot on its channel. It stops itself
 // after a few minutes with nobody using it, or when the page's Done is pressed.
-enum class PhoneTab : uint8_t { Notes, Settings, Setup };  // the page it opens on
+enum class PhoneTab : uint8_t { Notes, Settings, Setup, Welcome };  // the page it opens on (Welcome: first start)
 
 const char *phoneStart(PhoneTab tab);  // nullptr, or why not ("Sending: try soon")
 void phoneStop();
