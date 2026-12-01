@@ -8,8 +8,9 @@ home
 welcome
 shot r-welcome
 press a
+press a
 shot r-welcome-site
-press b
+press a
 expect screen=Home
 select Settings
 press b

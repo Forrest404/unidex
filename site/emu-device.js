@@ -95,7 +95,10 @@ export const state = () => serially(stateNow);
 
 // Past the first-start screens, and back out to Home.
 async function homeNow() {
-  for (let i = 0; i < 6 && (await stateNow()).screen === 'Welcome'; i++) await pressNow('b');
+  for (const k of 'aaabbb') {  // A is next; releases up to v1.14.1 went on with B
+    if ((await stateNow()).screen !== 'Welcome') break;
+    await pressNow(k);
+  }
   for (let i = 0; i < 6 && (await stateNow()).screen !== 'Home'; i++) await pressNow('A');
 }
 

@@ -113,7 +113,7 @@ async function entryOf(folder) {
 }
 
 await sleep(1500);  // start-up
-for (let i = 0; i < 6 && (await state()).screen === 'Welcome'; i++) await press('b');  // a new device's first screens
+for (let i = 0; i < 6 && (await state()).screen === 'Welcome'; i++) await press('a');  // a new device's first screens
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 let failed = 0;
 for (const folder of args) {

@@ -33,7 +33,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = [];
   out.push(['loaded', await evalJs(`document.getElementById('status').textContent`)]);
   const h0 = await hash();
-  await key('b'); await key('b'); await key('b');           // the welcome pages -> home
+  await key('a'); await key('a'); await key('a');           // the welcome pages -> home
   const h1 = await hash();
   await key('a'); await key('a');                          // next app twice
   const h2 = await hash();
