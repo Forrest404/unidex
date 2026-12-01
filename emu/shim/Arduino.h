@@ -140,6 +140,7 @@ class String {
   char operator[](size_t i) const { return i < s_.size() ? s_[i] : 0; }
   char &operator[](size_t i) { return s_[i]; }
   char charAt(size_t i) const { return (*this)[i]; }
+  void setCharAt(size_t i, char c) { if (i < s_.size()) s_[i] = c; }
   explicit operator bool() const { return !s_.empty(); }
   String &operator+=(const String &o) { s_ += o.s_; return *this; }
   String &operator+=(const char *o) { s_ += o; return *this; }
