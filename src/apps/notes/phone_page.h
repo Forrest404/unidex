@@ -278,13 +278,15 @@ body.first .nav{display:none}.more{color:var(--accent);font-weight:600;text-deco
 <div class="top"><div><div class="sub">Two steps and it’s ready</div><h1>Set up your unidex.</h1></div></div>
 <div class="stack">
 <div class="card"><div class="ch"><i class="ic lilac"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r=".9"/></svg></i><div><div class="hrow"><h2>1. Your WiFi</h2><span class="tag" id="wWifiTag"></span></div><p class="hint" id="wWifiHint">Pick your network and type its password.</p></div></div>
-<div id="wNetBox"><div class="near" id="wNear"></div>
+<div id="wNetBox"><div class="seg" role="radiogroup" aria-label="Kind of network"><label><input type="radio" name="wkind" value="home" checked><span>Home or hotspot</span></label><label><input type="radio" name="wkind" value="ent"><span>eduroam or work</span></label></div>
+<div class="near" id="wNear"></div>
 <label class="field"><span>Network name</span><input class="input" id="wSsid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label class="field hidden" id="wUserBox"><span>Username <i>(usually your uni email)</i></span><input class="input" id="wUser" type="email" maxlength="128" placeholder="you@uni.ac.uk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <div class="field"><label for="wPass"><span>Password</span></label><div class="pw"><input class="input" id="wPass" type="password" maxlength="128" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="peek" id="wPeek">Show</button></div></div></div></div>
 <div class="card"><div class="ch"><i class="ic sand"><svg viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l8.5-8.5M16.5 7l2.5 2.5M14 9.5l2 2"/></svg></i><div><div class="hrow"><h2>2. OpenAI key</h2><span class="tag" id="wKeyTag"></span></div><p class="hint">Paste the key you just made. One key does it all: notes, their tidy-up and the assistant.</p></div></div>
 <label class="field"><span>Key <i>(starts with sk-)</i></span><input class="input" id="wKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
 <div class="finish"><button class="btn primary wide" id="wGo">Finish</button><p class="say" id="wSay" role="status"></p>
-<p class="hint" id="wTime">&nbsp;</p><p class="hint"><a class="more" href="#setup">More options</a>: eduroam, Claude, ElevenLabs, GitHub.</p></div>
+<p class="hint" id="wTime">&nbsp;</p><p class="hint"><a class="more" href="#setup">More options</a>: more networks, Claude, ElevenLabs, GitHub.</p></div>
 </div></section>
 <section id="tabNotes">
 <div class="top"><div><div class="sub">Voice notes on your unidex</div><h1>Notes.</h1></div><div class="pill" id="count">&nbsp;</div></div>
@@ -537,6 +539,8 @@ if(auto)tell('timeSay','Set from this phone’s clock.','ok');busy(b,false);if(!
 function fixTime(){offset=S.time?S.time-Date.now()/1000:null;clock();if(offset==null||Math.abs(offset)>60)setTime(true)}
 $('setTime').onclick=function(){setTime(false)};setInterval(function(){if(S)clock()},15000);
 // WiFi: network n is wifi_* (the first) or wifi<n+1>_*; a name saved means a network.
+// A network nearby that logs in with a username (the device saw it as WPA2-Enterprise), or one called eduroam.
+function isEnt(n){return(S.nearbyEnt||[]).indexOf(n)>=0||/eduroam/i.test(n)}
 function key(n,part){return n?'wifi'+(n+1)+'_'+part:'wifi_'+part}
 function nets(){var a=[];for(var i=0;i<SLOTS;i++)if(C(key(i,'ssid')).set)a.push({slot:i,ssid:C(key(i,'ssid')).v,user:C(key(i,'user')).v,ca:C(key(i,'ca')).set});return a}
 // How far setup has got: WiFi, who writes notes down (with its key), and the tidy-up (off counts).
@@ -556,7 +560,7 @@ setRadio('transcribe',C('transcribe').v||'openai');$('note_lang').value=C('note_
 $('gh_on').checked=C('gh_on').v=='1';$('gh_repo').value=C('gh_repo').v;$('gh_branch').value=C('gh_branch').v||'main';$('gh_dir').value=C('gh_dir').v||'VoiceNotes';
 $('calCard').classList.toggle('hidden',!('cal_url' in S.cred));
 var near=$('near');near.textContent='';(S.nearby||[]).filter(function(n){return!a.some(function(x){return x.ssid==n})}).slice(0,8).forEach(function(n){
-var b=el('button','topic',n);b.type='button';b.onclick=function(){$('ssid').value=n;$('wpass').focus()};near.appendChild(b)});
+var b=el('button','topic',n);b.type='button';b.onclick=function(){var e=isEnt(n);$('ssid').value=n;setRadio('kind',e?'ent':'home');kind();$(e?'wuser':'wpass').focus()};near.appendChild(b)});
 var st=steps(),n=st.filter(function(x){return x.done}).length,next=st.filter(function(x){return!x.done})[0];
 $('ring').style.setProperty('--p',n/st.length);$('ringN').textContent=n+'/'+st.length;
 $('heroT').textContent=n==st.length?'All set up.':n?'Almost there.':'Let’s get it online.';
@@ -619,19 +623,28 @@ busy(b,true);post('/set',v).then(loadSetup).then(function(){tell(say,'');saved(b
 $('clearAll').onclick=function(){var b=this;twoTap(b,'Tap again to remove it all',function(){busy(b,true,'Removing…');
 post('/clear',{}).then(loadSetup).then(function(){busy(b,false);tell('clearSay','Removed. WiFi and keys are gone from this unidex.','ok')},function(e){busy(b,false);tell('clearSay',e.message,'bad')})})};
 // --- First start: the WiFi and one OpenAI key, then Done in one go ---
-var wWarned='';
+var wWarned={};  // what Finish has asked about once already
 function drawWelcome(){var a=nets(),k=C('openai_key');$('wNetBox').classList.toggle('hidden',a.length>0);
-$('wWifiHint').textContent=a.length?'Saved: '+a.map(function(n){return n.ssid}).join(', ')+'.':'Pick your network and type its password.';
 tag('wWifiTag',a.length,'Saved','Not yet');tag('wKeyTag',k.set,'Saved','Not yet');$('wKey').placeholder=k.set?'Saved, ends in '+k.v+'. Blank keeps it':'Paste it here';
 var near=$('wNear');near.textContent='';(S.nearby||[]).slice(0,8).forEach(function(n){var b=el('button','topic',n);b.type='button';
-b.onclick=function(){$('wSsid').value=n;$('wPass').focus()};near.appendChild(b)})}
+b.onclick=function(){var e=isEnt(n);$('wSsid').value=n;setRadio('wkind',e?'ent':'home');wKind();$(e?'wUser':'wPass').focus()};near.appendChild(b)});wKind()}
+// Home or hotspot: a name and password. eduroam or work: a username too (the certificate is under More options).
+function wEnt(){return radio('wkind')=='ent'}
+function wKind(){var e=wEnt(),a=nets();$('wUserBox').classList.toggle('hidden',!e);
+$('wWifiHint').textContent=a.length?'Saved: '+a.map(function(n){return n.ssid}).join(', ')+'.':e?'Type the username and password you use for eduroam.':'Pick your network and type its password.'}
+// Switched by hand: eduroam fills in an empty name (and takes it away again).
+document.querySelectorAll('input[name=wkind]').forEach(function(r){r.onchange=function(){var e=wEnt(),s=$('wSsid');
+if(e&&!s.value.trim())s.value='eduroam';if(!e&&s.value=='eduroam')s.value='';wKind();wWarned={};$(e?'wUser':'wPass').focus()}});
 $('wPeek').onclick=function(){var p=$('wPass'),show=p.type=='password';p.type=show?'text':'password';this.textContent=show?'Hide':'Show'};
 // Something left empty is asked about once; a second Finish goes ahead without it.
-function wAsk(id,text){if(wWarned==id)return false;wWarned=id;tell('wSay',text,'bad');return true}
-$('wGo').onclick=function(){var b=this,ssid=$('wSsid').value.trim(),pass=$('wPass').value,k=$('wKey').value.trim(),v={};
+function wAsk(id,text){if(wWarned[id])return false;wWarned[id]=1;tell('wSay',text,'bad');return true}
+$('wGo').onclick=function(){var b=this,ent=wEnt(),ssid=$('wSsid').value.trim(),user=$('wUser').value.trim(),pass=$('wPass').value,k=$('wKey').value.trim(),v={};
 if(!nets().length){if(!ssid){tell('wSay','Pick your WiFi or type its name.','bad');return $('wSsid').focus()}
+if(ent&&!user){tell('wSay','Type your username: usually your uni email.','bad');return $('wUser').focus()}
+if(ent&&!pass){tell('wSay','Type your password.','bad');return $('wPass').focus()}
+if(ent&&user.indexOf('@')<0&&/eduroam/i.test(ssid)&&wAsk('user','eduroam usernames usually end in your uni’s address, like you@uni.ac.uk. Press Finish again to keep it.'))return $('wUser').focus();
 if(!pass&&wAsk('pass','No password? Press Finish again if the network is open.'))return $('wPass').focus();
-v.wifi_ssid=ssid;v.wifi_pass=pass;v.wifi_user='';v.wifi_ca=''}
+v.wifi_ssid=ssid;v.wifi_pass=pass;v.wifi_user=ent?user:'';v.wifi_ca=''}
 if(k&&k.indexOf('sk-')){tell('wSay','OpenAI keys start with sk-. Copy the whole key.','bad');return $('wKey').focus()}
 if(k)v.openai_key=k;else if(!C('openai_key').set&&wAsk('key','No key? Notes won’t be written down. Press Finish again to add it later.'))return $('wKey').focus();
 busy(b,true,'Saving…');tell('wSay','');(Object.keys(v).length?post('/set',v):Promise.resolve()).then(function(){return post('/done',{})})

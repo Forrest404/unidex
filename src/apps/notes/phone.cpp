@@ -51,6 +51,7 @@ static bool redrawSoon;    // or a partial one (a message to show: "Badge saved"
 static PhoneTab tab;
 static bool online;        // on the normal WiFi too (the hotspot on its channel), so the Apps tab can install
 static String nearby = "[]";  // the WiFi names around, strongest first, as a JSON array
+static String nearbyEnt = "[]";  // those of them with a username login (eduroam, work): the page asks for one
 static bool savedNearby;      // one of the saved networks was among them (worth joining for the Apps tab)
 static char ssid[24], password[12], joinCode[64];  // the code: 28 characters and the name (20 at most)
 
@@ -261,7 +262,7 @@ static String setupJson() {
          ",\"battery\":" + String(batteryPercent()) + ",\"charging\":" + String(batteryCharging() ? 1 : 0) +
          ",\"name\":\"" + str(json(ssid)) + "\",\"devname\":\"" + str(json(storageGetString("dev_name").c_str())) +
          "\",\"defname\":\"" + defaultName() + "\",\"version\":\"" + str(json(UNIDEX_VERSION)) +
-         "\",\"nearby\":" + nearby + ",\"busy\":" + String(jobBusy() ? 1 : 0) + "}";
+         "\",\"nearby\":" + nearby + ",\"nearbyEnt\":" + nearbyEnt + ",\"busy\":" + String(jobBusy() ? 1 : 0) + "}";
 }
 
 // WiFi, keys, GitHub: name=value pairs with the names of the Setup page's N SET. Every value is checked before
@@ -325,11 +326,13 @@ static void scanNearby() {
   std::vector<int> order;
   for (int i = 0; i < n; i++) order.push_back(i);
   std::sort(order.begin(), order.end(), [](int a, int b) { return WiFi.RSSI(a) > WiFi.RSSI(b); });
-  std::vector<String> names;
+  std::vector<String> names, ent;
   for (int i : order) {
     const String name = WiFi.SSID(i);
-    if (name.length() && std::find(names.begin(), names.end(), name) == names.end() && names.size() < 15)
+    if (name.length() && std::find(names.begin(), names.end(), name) == names.end() && names.size() < 15) {
       names.push_back(name);
+      if (WiFi.encryptionType(i) == WIFI_AUTH_WPA2_ENTERPRISE) ent.push_back(name);
+    }
   }
   savedNearby = false;
   for (int slot = 0; slot < wifi::SLOTS; slot++) {
@@ -337,9 +340,13 @@ static void scanNearby() {
     for (int i = 0; i < n && saved.length() && !savedNearby; i++) savedNearby = WiFi.SSID(i) == saved;
   }
   WiFi.scanDelete();
-  nearby = "[";
-  for (const String &name : names) nearby += (nearby.length() > 1 ? ",\"" : "\"") + str(json(name.c_str())) + "\"";
-  nearby += "]";
+  auto list = [](const std::vector<String> &v) {
+    String out = "[";
+    for (const String &name : v) out += (out.length() > 1 ? ",\"" : "\"") + str(json(name.c_str())) + "\"";
+    return out + "]";
+  };
+  nearby = list(names);
+  nearbyEnt = list(ent);
 }
 
 // The Tools tab's badge: name=<what it's called>&bmp=<the 200x200 1-bit BMP, base64>. Saved on the card as the next
@@ -727,7 +734,7 @@ const char *phoneStart(PhoneTab startTab) {
   netOff();
   setCpuFrequencyMhz(240);  // full speed while the radio is on (as for normal WiFi): phones join faster
   if (tab == PhoneTab::Notes) {
-    nearby = "[]";
+    nearby = nearbyEnt = "[]";
     savedNearby = false;
   } else {
     displayShow(drawLooking, false);
