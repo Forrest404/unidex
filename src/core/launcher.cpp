@@ -184,7 +184,7 @@ static void drawWelcome() {
   if (welcomeSkipAsk) {
     drawSheet("Skip setup?", "Set it up later:", "Settings, hold B");
     display.fillRect(0, HINTS_TOP, display.width(), display.height() - HINTS_TOP, WHITE);  // the page's hints go
-    drawHints("skip", "keep", "");
+    drawHints("skip", "back", "");
   }
 }
 
