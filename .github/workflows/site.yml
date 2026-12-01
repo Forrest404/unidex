@@ -115,7 +115,7 @@ jobs:
           cat > ../manifests.sh <<'SH'
           manifests() {
           python3 - "$1" "$2" <<'PY'
-          import json, sys
+          import hashlib, json, sys
           out, version = sys.argv[1], sys.argv[2]
           parts = [("bootloader.bin", 0x0), ("partitions.bin", 0x8000), ("boot_app0.bin", 0xE000),
                    ("firmware.bin", 0x10000)]  # files live on the SD card: no filesystem image
@@ -124,9 +124,14 @@ jobs:
                       "new_install_improv_wait_time": 0,
                       "builds": [{"chipFamily": "ESP32-S3",
                                   "parts": [{"path": p, "offset": o} for p, o in parts]}]}
-          # Install: everything, offered with a full erase. Update: the app only, so data stays.
+          # Install: everything, offered with a full erase. Update: the app and the boot choice (back to the first
+          # slot, where the cable writes it: an update over WiFi leaves a unidex running from the second), so data stays.
           json.dump(manifest(parts, True), open(f"{out}/install.json", "w"), indent=2)
-          json.dump(manifest([p for p in parts if p[0] == "firmware.bin"], False), open(f"{out}/update.json", "w"), indent=2)
+          update = manifest([p for p in parts if p[0] in ("boot_app0.bin", "firmware.bin")], False)
+          # What a unidex checks its own download against (src/core/update.cpp)
+          app = open(f"{out}/firmware.bin", "rb").read()
+          update["size"], update["sha256"] = len(app), hashlib.sha256(app).hexdigest()
+          json.dump(update, open(f"{out}/update.json", "w"), indent=2)
           PY
           }
           SH

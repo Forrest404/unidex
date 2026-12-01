@@ -1,4 +1,5 @@
-// Writes the firmware (firmware.bin, the app only, at 0x10000) and never erases, so the settings (NVS) and the SD
+// Writes the firmware (firmware.bin, the app, at 0x10000, and boot_app0.bin at 0xE000, so the board starts it even
+// after an update over WiFi put the running copy in the second slot) and never erases, so the settings (NVS) and the SD
 // card stay. ESP Web Tools can't do this: it erases the whole device for firmware without Improv Serial. Used by the
 // Install page's Update button and the Tools page's one-click sync.
 // Channels: 'release', the newest release (firmware/); 'beta', the beta branch as it is now (firmware/beta/: the
@@ -41,13 +42,17 @@ export async function updateFirmware(port, status, channel = 'release') {
     status('Connecting…');
     await loader.main();  // resets into the bootloader and starts the flasher
     status('Downloading…');
-    const resp = await fetch(`${firmwareDir(channel)}/firmware.bin`, { cache: 'no-store' });
-    if (!resp.ok) throw new Error(`download failed (${resp.status})`);
-    const data = new Uint8Array(await resp.arrayBuffer());
+    const get = async name => {
+      const resp = await fetch(`${firmwareDir(channel)}/${name}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`download failed (${resp.status})`);
+      return new Uint8Array(await resp.arrayBuffer());
+    };
+    const boot = await get('boot_app0.bin'), data = await get('firmware.bin');
     await loader.writeFlash({
-      fileArray: [{ data, address: 0x10000 }],
+      // the app first: if the cable comes out part way, the boot choice is unchanged
+      fileArray: [{ data, address: 0x10000 }, { data: boot, address: 0xE000 }],
       flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep', eraseAll: false, compress: true,
-      reportProgress: (i, written, total) => status(`Updating… ${Math.floor(written * 100 / total)}%`),
+      reportProgress: (i, written, total) => { if (!i) status(`Updating… ${Math.floor(written * 100 / total)}%`); },
     });
     status('Restarting…');
     await transport.setRTS(true);
