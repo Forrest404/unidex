@@ -1,34 +1,37 @@
 # The first-start welcome (X WELCOME: nothing is wiped). "welcomed" is put back as it was at the end. The buttons,
 # then the OpenAI key's QR code, then Set it up: the hotspot (its QR code, the website underneath) on the board, "Can't
-# set up here" in the emulator. A goes back a page (and stops the hotspot), B on the last page finishes. Hold A asks
-# "Skip setup?": A keeps going, B skips.
+# set up here" in the emulator. A goes on a page (on the last page it finishes), B goes back one (and stops the
+# hotspot); the first page has no back. Hold A asks "Skip setup?": A skips, B keeps going.
 keep welcomed
 home
 welcome
 expect screen=Welcome
 shot w-buttons
+press b
+expect screen=Welcome
+shot w-buttons-b
 press a
 shot w-key
-press a
+press b
 shot w-buttons-again
-press b
-shot w-key-again
-press b
-shot w-site
 press a
+shot w-key-again
+press a
+shot w-site
+press b
 shot w-key-back
-press b
+press a
 shot w-site-again
-press b
+press a
 expect screen=Home
 shot w-home
 welcome
 press A
 shot w-skip-ask
-press a
+press b
 expect screen=Welcome
 shot w-skip-kept
 press A
-press b
+press a
 expect screen=Home
 shot w-skipped

@@ -112,6 +112,7 @@ static void drawSplash() {
 }
 
 // --- welcome: the first start of a new (or factory reset) device ---
+// A goes on (next, done) and B goes back a page.
 
 static const char *const SITE = "tools.unidex.shop";
 static const char *const KEY_URL = "https://platform.openai.com/api-keys";
@@ -142,7 +143,7 @@ static void drawWelcomeButtons() {
     display.setCursor(84, y);
     display.print(ROWS[i][1]);
   }
-  drawHints("next", "next", "");
+  drawHints("next", "", "");
 }
 
 // Page 1: make an OpenAI key first, while the phone is still online (on the hotspot it won't be), and copy it.
@@ -152,27 +153,27 @@ static void drawWelcomeKey() {
   display.setFont(FONT_SMALL);
   drawCenteredLine("Make a key, copy it", 134);
   display.setFont(FONT_TINY);
-  drawCenteredLine("Have one already? Press B", 152);
-  drawHints("back", "next", "");
+  drawCenteredLine("Have one already? Press A", 152);
+  drawHints("next", "back", "");
 }
 
 // Page 2: the device's own WiFi, where a phone pastes the key and picks the WiFi (or a computer, at the website).
 static void drawWelcomeSite() {
   if (phoneOn()) {
     phoneDraw("Set it up", SITE);
-    drawHints("back", "done", "");
+    drawHints("done", "back", "");
     return;
   }
   drawHeader("Set it up");
   if (*welcomeWhy) {  // it didn't start (the emulator, say): set it up later instead
     drawEmpty("Can't set up here", welcomeWhy, "Later: Settings, hold B");
-    drawHints("back", "start", "");
-  } else if (batteryTooLow()) {  // B tries again, once it's plugged in
-    drawEmpty("Battery low", "Plug it in, then", "press B");
-    drawHints("back", "retry", "");
+    drawHints("start", "back", "");
+  } else if (batteryTooLow()) {  // A tries again, once it's plugged in
+    drawEmpty("Battery low", "Plug it in, then", "press A");
+    drawHints("retry", "back", "");
   } else {  // no phone for a few minutes: it went off
-    drawEmpty("Its WiFi went off", "B turns it on again");
-    drawHints("back", "on", "");
+    drawEmpty("Its WiFi went off", "A turns it on again");
+    drawHints("on", "back", "");
   }
 }
 
@@ -183,7 +184,7 @@ static void drawWelcome() {
   if (welcomeSkipAsk) {
     drawSheet("Skip setup?", "Set it up later:", "Settings, hold B");
     display.fillRect(0, HINTS_TOP, display.width(), display.height() - HINTS_TOP, WHITE);  // the page's hints go
-    drawHints("keep", "skip", "");
+    drawHints("skip", "keep", "");
   }
 }
 
@@ -348,24 +349,24 @@ void launcherHandle(Event e) {
   *toastText = 0;  // any press clears a message
   if (current == WELCOME) {
     phoneActivity();  // a press keeps the hotspot up
-    if (welcomeSkipAsk) {  // "Skip setup?": B (or hold A again, home) skips, anything else keeps going
+    if (welcomeSkipAsk) {  // "Skip setup?": A (or hold A again, home) skips, anything else keeps going
       welcomeSkipAsk = false;
-      if (e == Event::BShort || e == Event::ALong) welcomeDone();
+      if (e == Event::AShort || e == Event::ALong) welcomeDone();
       else displayShow(drawWelcome, false);
       return;
     }
     if (e == Event::ALong) {
       welcomeSkipAsk = true;
-    } else if (e == Event::BShort && welcomePage == 2) {
+    } else if (e == Event::AShort && welcomePage == 2) {
       if (phoneOn() || *welcomeWhy) return welcomeDone();  // done (or, where it can't start, start anyway)
       welcomeSetUp();                                      // plugged in now, or it went off: try again
-    } else if (e == Event::BShort && welcomePage == 1) {
+    } else if (e == Event::AShort && welcomePage == 1) {
       welcomeSetUp();
-    } else if (e == Event::AShort && welcomePage > 0) {  // back
+    } else if (e == Event::AShort) {
+      welcomePage = 1;
+    } else if (e == Event::BShort && welcomePage > 0) {  // back (the first page has none)
       if (welcomePage == 2) phoneStop();
       welcomePage--;
-    } else if (e == Event::AShort || e == Event::BShort) {
-      welcomePage = 1;
     } else {
       return;
     }
