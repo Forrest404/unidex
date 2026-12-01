@@ -24,13 +24,15 @@
 #include <esp_mac.h>
 #include "../../core/usbsync.h"
 #include <unidex_version.h>
+#include "../../core/net.h"
+#include "../../core/update.h"
 
 static const char *VERSION = UNIDEX_VERSION;  // from git, tools/version.py
 static const int SLEEP_CHOICES[] = {10, 20, 30, 60};
 static const int ROW_H = 22, PAGE_ROWS = 6;  // six rows fit above the hints
 
-enum Screen : uint8_t { LIST, DATETIME, INFO, RESET, CONFIRM, CONFIRM_AGAIN, VOLUME, PHONE, CHECK, SYNC };
-enum Row : uint8_t { DATE, SYNC_ROW, SLEEP, SAVER, VOLUME_ROW, ALERTS, RINGTONE, LANGUAGE, INVERT, INFO_ROW, RESET_ROW, ROWS };
+enum Screen : uint8_t { LIST, DATETIME, INFO, RESET, CONFIRM, CONFIRM_AGAIN, VOLUME, PHONE, CHECK, SYNC, UPDATE };
+enum Row : uint8_t { DATE, SYNC_ROW, SLEEP, SAVER, VOLUME_ROW, ALERTS, RINGTONE, LANGUAGE, INVERT, UPDATE_ROW, INFO_ROW, RESET_ROW, ROWS };
 enum Reset : uint8_t { CALENDAR, PET_FRIENDS, EVERYTHING, FACTORY, RESETS };
 static const char *RESET_NAMES[] = {"Calendar", "Pet friends", "Everything", "Factory reset"};
 static const int RESET_ROW_H = 22;  // six rows fit above the hints
@@ -115,6 +117,11 @@ static void drawList() {
         break;
       }
       case INVERT: drawRow(i, sel, "Invert", display.inverted ? "on" : "off"); break;
+      case UPDATE_ROW: {
+        const String v = updateOffered();
+        drawRow(i, sel, "Update", v.length() ? v.c_str() : ">");
+        break;
+      }
       case INFO_ROW: drawRow(i, sel, "Battery & info", ">"); break;
       case RESET_ROW: drawRow(i, sel, "Reset data", ">"); break;
     }
@@ -318,6 +325,31 @@ static void drawInfo() {
   drawHints("", "refresh", "");
 }
 
+// Update: this version, the newest, and whether it looks once a day. B checks now, or installs a newer one.
+static bool updateChecking;
+static const char *updateSaid = "";  // the last check's outcome
+
+static String shortVersion() {  // "v1.4-3-g13bf907-dirty" -> "v1.4-3", as on Battery & info
+  String v = VERSION;
+  if (v.indexOf("-g") > 0) v.remove(v.indexOf("-g"), 9);
+  v.replace("-dirty", "");
+  return v;
+}
+
+static void drawUpdate() {
+  drawHeader("Update");
+  display.setFont(FONT_SMALL);
+  const String offered = updateOffered();
+  drawRow(0, false, "This unidex", shortVersion().c_str());
+  drawRow(1, false, "Newest", updateChecking ? "..." : offered.length() ? offered.c_str()
+                                    : updateLastChecked() ? "this one" : "not checked");
+  drawRow(2, false, "Check daily", updateDaily() ? "on" : "off");
+  display.setFont(FONT_TINY);
+  if (*updateSaid) drawCentered(fitText(updateSaid, display.width() - 2 * MARGIN).c_str(), 122);
+  else if (offered.length()) drawCentered("Your notes and settings stay", 122);
+  drawHints("", updateChecking ? "" : offered.length() ? "update" : "check", updateDaily() ? "daily off" : "daily on");
+}
+
 static void drawResetRows() {
   drawHeader("Reset data");
   display.setFont(FONT_SMALL);
@@ -472,6 +504,9 @@ static Redraw onButton(Event e) {
         } else if (cursor == INVERT) {
           displaySetInverted(!display.inverted);
           return Redraw::Full;  // every pixel changes
+        } else if (cursor == UPDATE_ROW) {
+          screen = UPDATE;
+          updateSaid = "";
         } else {
           screen = cursor == INFO_ROW ? INFO : RESET;
           resetCursor = 0;
@@ -504,6 +539,26 @@ static Redraw onButton(Event e) {
       return Redraw::Partial;
     case INFO:
       return e == Event::BShort ? Redraw::Partial : Redraw::None;  // refresh the readings
+    case UPDATE:
+      if (e == Event::BLong) {
+        updateSetDaily(!updateDaily());
+      } else if (e == Event::BShort && updateOffered().length()) {
+        launcherInstallUpdate();  // restarts when it worked; otherwise a toast says why
+        updateSaid = "";
+        return Redraw::Full;
+      } else if (e == Event::BShort) {
+        updateChecking = true;
+        displayShow(drawUpdate, false);  // the check holds everything up for a few seconds
+        const char *why = netClaimed() ? "WiFi busy: try soon" : netConnect();
+        if (!why) why = updateCheck();
+        if (!netClaimed()) netOff();
+        updateChecking = false;
+        updateSaid = why ? why : updateOffered().length() ? "" : "Up to date";
+        powerActivity();
+      } else {
+        return Redraw::None;
+      }
+      return Redraw::Partial;
     case SYNC:
       if (e != Event::BShort) return Redraw::None;
       syncing = true;
@@ -571,6 +626,7 @@ static void draw() {
     case CHECK: drawCheck(); break;
     case DATETIME: drawDateTime(); break;
     case INFO: drawInfo(); break;
+    case UPDATE: drawUpdate(); break;
     case SYNC: drawSync(); break;
     case VOLUME: drawVolume(); break;
     case RESET: drawReset(); break;

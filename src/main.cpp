@@ -6,6 +6,7 @@
 #include "core/launcher.h"
 #include "core/power.h"
 #include "core/storage.h"
+#include "core/update.h"
 #include "core/usbsync.h"
 
 #ifdef SET_LOOP_TASK_STACK_SIZE
@@ -31,6 +32,7 @@ void setup() {
   launcherBegin(woke);
   powerOffIfFlat();
   powerWatchdogBegin();
+  updateConfirm();  // it got this far: a new firmware is kept (one that crashes before here is undone)
 }
 
 void loop() {

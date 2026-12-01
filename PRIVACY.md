@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 28 October 2026
+Last updated: 1 December 2026
 
 This explains what personal data unidex handles, where it goes, and your rights. It covers the unidex firmware,
 the website at [tools.unidex.shop](https://tools.unidex.shop) and the app store. "I", "me" and "my" mean Forrest,
@@ -14,8 +14,8 @@ How you may use unidex is in the [Terms of Use](TERMS.md).
 
 unidex has no account, no analytics and no tracking. **Nothing is ever sent to me** from your device or from the
 website. Only Notes, Reminders, Clock's voice commands, the agent and the clock's time sync send anything over the
-internet (and apps from the store that you allow WiFi), and Notes, Reminders, Clock and the agent only talk to
-services you set up with your own keys.
+internet (and apps from the store that you allow WiFi), along with a daily look for updates. Notes, Reminders,
+Clock and the agent only talk to services you set up with your own keys.
 
 ## What I receive
 
@@ -78,6 +78,13 @@ is checked and done on the device. The same keys, terms and links as Notes apply
 ### The time
 
 The clock's time sync contacts `pool.ntp.org` or `time.google.com`, which see your IP address.
+
+### Updates
+
+Once a day, when you use it and WiFi is saved, the device downloads a small file from tools.unidex.shop saying what
+the newest version is, and when you choose to update, the new firmware from there too. Nothing about you or the
+device is sent with them. The website is hosted on GitHub Pages, which sees your IP address (see The website, below).
+Turn the daily look off in Settings > Update (hold B); you can still look there by hand.
 
 ## On the device
 

@@ -33,6 +33,10 @@ bool jobStartReminders(const String &id, int16_t *samples, size_t count);
 // True (and filled) once, when a jobStartReminders has finished: why it stopped ("" if it didn't), and whether WiFi
 // couldn't be reached (the recordings wait).
 bool jobTakeRemindersDone(String &problem, bool &offline);
+// The daily look for an update (src/core/update.h), quietly: false if other work is running (it waits for the next
+// chance). jobUpdateFound(): true once when it has finished and found a newer firmware.
+bool jobStartUpdateCheck();
+bool jobUpdateFound();
 JobStatus jobStatus();
 size_t jobStackLeft();  // bytes of the job's stack never used so far (0 before it first runs)
 // No card and no GitHub: the finished note is shown once instead of kept. True (and filled) if one is waiting.

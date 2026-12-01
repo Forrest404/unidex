@@ -307,6 +307,11 @@ a store game to offload or delete it.
 - **Note language:** **B** steps through Auto, English, Spanish, French ... Korean: the language your notes are
   in (see [Notes](#notes)).
 - **Invert:** white on black.
+- **Update:** this unidex's version and the newest release. **B** looks now, or installs a newer one over WiFi
+  (about 2 minutes; your notes, keys and settings stay). **Hold B** turns the daily look on or off. With it on, once a
+  day when you use it, it looks in the background and the home screen says **Update available**: **A** installs,
+  **B** asks again tomorrow. It needs WiFi and 30% battery (or USB). If a new version doesn't start, it goes back to
+  the one before by itself.
 - **Battery & info:** battery voltage and %, firmware version, storage used, and the device's name (`unidex-1A2B`,
   handy when you ask for help).
 - **Reset data:** clear calendar events, the Pet's friends, or everything (settings and calendar; your badges,
@@ -404,8 +409,8 @@ Everything runs in Chrome or Edge on a computer and talks to the device over USB
   plugins: install, update, offload (the app goes, its data stays) or delete (it warns you how much data goes with
   it).
 
-To update, use **Update** on the Install page, or **Sync everything** on Tools, which updates by itself when
-there's a newer release.
+To update, use **Update** in Settings on the device (over WiFi), **Update** on the Install page, or **Sync
+everything** on Tools, which updates by itself when there's a newer release.
 
 ## Battery
 

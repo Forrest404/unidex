@@ -1,0 +1,40 @@
+# The update prompt and Settings > Update. X UPDATE OFFER stands in for the daily look finding v9.9; nothing is
+# downloaded (in the emulator, Update says "Not in the demo"). The emulator's version ("emulator") isn't a release, so
+# it follows beta here, where any other version is offered. Put back at the end.
+home
+x UPDATE BETA 1
+x UPDATE OFFER v9.9
+select Settings
+press b
+press A
+expect screen=Home
+sleep 1500
+shot u-prompt
+press b
+expect screen=Home
+shot u-later
+select Settings
+press b
+press a
+press a
+press a
+press a
+press a
+press a
+press a
+press a
+press a
+shot u-row
+press b
+shot u-screen
+press B
+shot u-daily-off
+press B
+press b
+sleep 1500
+shot u-install-fail
+press A
+press A
+x KEY upd_later none
+x UPDATE BETA 0
+x UPDATE OFFER none

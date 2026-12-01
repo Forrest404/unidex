@@ -5,12 +5,15 @@
 #include "display.h"
 #include "power.h"
 #include "storage.h"
+#include "update.h"
 #include "usbsync.h"
 #include "theme.h"
 #include "logo.h"
 #include "../apps/apps.h"
 #include "../apps/agent/agent.h"
+#include "../apps/notes/job.h"
 #include "../apps/notes/phone.h"
+#include "net.h"
 #include <qrcode.h>
 
 static const int HOME = -1, NO_CARD = -2, WELCOME = -3;
@@ -21,6 +24,8 @@ RTC_DATA_ATTR static int selected;        // highlighted app on the home screen
 static const int NOWHERE = -99;
 RTC_DATA_ATTR static int interruptedFrom = NOWHERE;  // launcherInterrupt: where to go back to
 static bool quietWake;  // woken by the reminder timer: back to sleep unless something falls due
+static bool updatePrompt;    // the home screen shows "Update available"
+static uint32_t updateLookAt;  // millis of the last look at whether to offer (or check for) one; 0 = look now
 static bool interrupted;  // launcherInterrupt showed something since the last poll
 
 // current is an index in APPS, or AGENT: the agent's screens, a hidden app (not on the carousel).
@@ -100,7 +105,44 @@ static void drawHome() {
   }
   drawPageDots(APP_COUNT, selected, DOTS_Y);
   drawHints("next", "open", agentReady() ? "agent" : "");  // (hold B: ask the agent, once the keys are in)
+  if (updatePrompt) {  // A installs, B asks again tomorrow
+    const String v = updateOffered();
+    drawSheet("Update available", v.c_str(), "Takes about 2 min");
+    display.fillRect(0, HINTS_TOP, display.width(), display.height() - HINTS_TOP, WHITE);  // home's hints go
+    drawHints("update", "later", "");
+  }
   drawToastIfAny();
+}
+
+// --- updates over WiFi (src/core/update.h) ---
+
+static String installing;  // the version on the Updating screen
+static int installPct;
+
+static void drawInstalling() {
+  drawHeader("Updating");
+  display.setFont(FONT_MEDIUM);
+  drawCentered(installing.c_str(), 72);
+  drawProgress(102, installPct);
+  display.setFont(FONT_SMALL);
+  drawCentered(installPct < 0 ? "Connecting..." : "Downloading...", 128);
+  drawCentered("Keep it on", 148);
+  drawHints("", "", "");
+}
+
+static void installProgress(int pct) {
+  installPct = pct;
+  displayTick(drawInstalling);
+}
+
+void launcherInstallUpdate() {
+  installing = updateOffered();
+  installPct = -1;
+  displayShow(drawInstalling, false);
+  const char *why = updateInstall(installProgress);
+  powerActivity();  // it took a while: no sleep straight away
+  if (!why) systemRestart("to finish updating");
+  launcherToast(why);
 }
 
 static void drawSplash() {
@@ -260,6 +302,7 @@ void launcherBegin(bool woke) {
     launcherShowWelcome();
     return;
   }
+  if (const char *done = updateJustDone()) launcherToast(done);
   displayShow(drawHome, false);
 }
 
@@ -284,6 +327,7 @@ static void showApp(Redraw r) {
 
 static void goHome() {
   current = HOME;
+  updateLookAt = 0;  // back home: offer an update if there is one
   displayShow(drawHome, true);
 }
 
@@ -385,6 +429,14 @@ void launcherHandle(Event e) {
     }
     return;
   }
+  if (current == HOME && updatePrompt) {  // "Update available": A installs, B later
+    if (e != Event::AShort && e != Event::BShort) return;
+    updatePrompt = false;
+    if (e == Event::AShort) launcherInstallUpdate();  // restarts when it worked
+    else updateLater();
+    displayShow(drawHome, true);
+    return;
+  }
   if (current == HOME) {
     if (e == Event::AShort || e == Event::ALong) {
       selected = (selected + (e == Event::AShort ? 1 : APP_COUNT - 1)) % APP_COUNT;
@@ -439,6 +491,18 @@ void launcherPoll() {
     appStatus(APPS[selected], line, sizeof line);
     const bool minuteChanged = clockValid() && clockLocal().tm_min != shownMinute;
     if (changed || toastOver || minuteChanged || strcmp(line, shownLine) != 0) displayTick(drawHome);
+    // An update: offered if one is known (at most once a minute: it reads settings), else looked for once a day in
+    // the background, and offered as soon as that finds one.
+    if (!updatePrompt && (!updateLookAt || millis() - updateLookAt >= 60000)) {
+      updateLookAt = millis() | 1;
+      if (updateAsk()) updatePrompt = true;
+      else if (!netClaimed() && updateDue()) jobStartUpdateCheck();
+      if (updatePrompt) displayShow(drawHome, false);
+    }
+    if (!updatePrompt && jobUpdateFound() && updateAsk()) {
+      updatePrompt = true;
+      displayShow(drawHome, false);
+    }
   } else if (current == NO_CARD) {
     if (changed || toastOver) displayTick(drawNoCard);
   } else if (current == WELCOME) {

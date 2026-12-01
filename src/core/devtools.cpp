@@ -21,6 +21,8 @@
 #include "../apps/apps.h"
 #include "../apps/agent/agent.h"
 #include "net.h"
+#include "update.h"
+#include <unidex_version.h>
 
 static bool dryRun, fakeCloud, netFail, noCard, noPush, noSave, demo, manualFrames, emptyHeard;
 static uint8_t demoSet;  // X DEMO's number: 1 = the usual samples, 2-4 = the Timetable's hard cases
@@ -336,6 +338,45 @@ bool devUsb(const char *l) {
     if (!netClaimed()) netOff();
     Serial.printf("OK X FETCH %s\n", why ? why : "ok");
 #endif
+  } else if (!strncmp(c, "UPDATE ", 7)) {  // updates over WiFi (src/core/update.h)
+    const char *a = c + 7, *why = nullptr;
+    if (!strncmp(a, "BETA ", 5)) {  // X UPDATE BETA <0|1>: follow firmware/beta/, offering any other version
+      updateSetBeta(a[5] == '1');
+    } else if (!strncmp(a, "OFFER ", 6)) {  // X UPDATE OFFER <version>: as if a look had found it (no download)
+      storagePutString("upd_ver", a + 6);
+      storageRemoveKey("upd_later");
+    } else if (!strcmp(a, "CHECK")) {  // X UPDATE CHECK: look now, as Settings > Update does
+#if UNIDEX_EMU
+      why = "no WiFi in the browser";
+#else
+      why = netClaimed() ? "WiFi busy" : netConnect();
+      if (!why) why = updateCheck();
+      if (!netClaimed()) netOff();
+#endif
+    } else if (!strcmp(a, "INSTALL")) {  // X UPDATE INSTALL: the Updating screen, then a restart into it
+      Serial.println("OK X UPDATE INSTALL started");
+      Serial.flush();
+      launcherInstallUpdate();
+      return true;
+    } else if (!strcmp(a, "SELF")) {  // X UPDATE SELF: this firmware into the other slot, then a restart into it
+      why = updateInstallSelf();
+      Serial.printf("OK X UPDATE %s\n", why ? why : "ok: restarting");
+      Serial.flush();
+      if (!why) systemRestart("to finish updating");
+      return true;
+    } else if (!strncmp(a, "CRASHNEXT ", 10)) {  // X UPDATE CRASHNEXT <0|1>: the next new firmware dies at start
+      updateCrashNext(a[10] == '1');
+    } else if (!strncmp(a, "FILE ", 5)) {  // X UPDATE FILE <path>: install a firmware file from the card
+      why = updateInstallFile(a + 5, nullptr);
+      Serial.printf("OK X UPDATE %s\n", why ? why : "ok: restarting");
+      Serial.flush();
+      if (!why) systemRestart("to finish updating");
+      return true;
+    } else {
+      why = "unknown";
+    }
+    Serial.printf("OK X UPDATE %s offered=%s due=%d daily=%d slot=%s version=%s\n", why ? why : "ok",
+                  updateOffered().c_str(), updateDue(), updateDaily(), updateSlot(), UNIDEX_VERSION);
   } else if (!strcmp(c, "HANG")) {  // X HANG: the main loop stops; the watchdog should restart the device in 30 s
     Serial.println("OK X HANG");
     Serial.flush();

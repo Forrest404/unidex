@@ -11,6 +11,8 @@ bool jobStartNote(const String &, int16_t *, size_t, bool) { return false; }
 bool jobStartSweep(bool) { return false; }
 bool jobStartReminders(const String &, int16_t *, size_t) { return false; }
 bool jobTakeRemindersDone(String &, bool &) { return false; }
+bool jobStartUpdateCheck() { return false; }
+bool jobUpdateFound() { return false; }
 JobStatus jobStatus() { JobStatus s = {}; return s; }
 size_t jobStackLeft() { return 0; }
 bool jobTakeShown(String &, String &) { return false; }

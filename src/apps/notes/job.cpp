@@ -11,9 +11,11 @@
 #include "../../core/net.h"
 #include "../../core/power.h"
 #include "../../core/storage.h"
+#include "../../core/update.h"
 
-// One piece of work: a fresh recording (id + samples), a sweep of everything waiting, or Reminders' recordings.
-enum class Kind : uint8_t { Sweep, Note, Reminders };
+// One piece of work: a fresh recording (id + samples), a sweep of everything waiting, Reminders' recordings, or the
+// daily look for an update.
+enum class Kind : uint8_t { Sweep, Note, Reminders, Update };
 struct Item {
   Kind kind;
   char id[24];
@@ -33,6 +35,7 @@ static volatile bool hasShown;
 static String remindersProblem;  // a Reminders run's outcome, for the app to take
 static bool remindersOffline;
 static volatile bool remindersDone;
+static volatile bool updateFound;  // the last look found a newer firmware
 
 static TaskHandle_t task;
 static StaticTask_t taskBuffer;
@@ -321,12 +324,19 @@ static void runReminders(Item &it) {
   publish(JobStep::Idle, "");
 }
 
+// The daily look for a newer firmware (src/core/update.h): quiet, and nothing for Notes to show.
+static void runUpdate() {
+  if (!netConnect()) updateCheck();
+  updateFound = updateOffered().length();
+}
+
 static void worker(void *) {
   for (;;) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     for (;;) {
       if (running.kind == Kind::Note) runNote(running);
       else if (running.kind == Kind::Reminders) runReminders(running);
+      else if (running.kind == Kind::Update) runUpdate();
       else runSweep(running);
       portENTER_CRITICAL(&mux);
       bool more = hasWaiting;
@@ -363,12 +373,13 @@ static bool start(const Item &it) {
   running = it;
   netClaim(true);
   powerHold();  // no sleep (light sleep would drop the WiFi) until the work is done
-  publish(it.samples ? JobStep::Saving : JobStep::Connecting, "");
+  if (it.kind != Kind::Update) publish(it.samples ? JobStep::Saving : JobStep::Connecting, "");  // (keeps Notes' line)
   xTaskNotifyGive(task);
   return true;
 }
 
-bool jobBusy() { return busy; }
+// The update look is only a few seconds of WiFi: Notes doesn't show it, and a recording can queue behind it.
+bool jobBusy() { return busy && running.kind != Kind::Update; }
 
 static int16_t *pool;
 static size_t poolSamples;
@@ -399,7 +410,8 @@ void jobGiveBuffer(int16_t *buffer) {
 bool jobCanTake() {
   // A second recording can queue only once the first is safely on the card (its memory freed), and only one.
   return !busy || (!hasWaiting && !running.samples &&
-                   ((running.kind == Kind::Note && running.onCard) || running.kind == Kind::Reminders));
+                   ((running.kind == Kind::Note && running.onCard) || running.kind == Kind::Reminders ||
+                    running.kind == Kind::Update));
 }
 
 bool jobStartNote(const String &id, int16_t *samples, size_t count, bool onCard) {
@@ -445,3 +457,15 @@ bool jobTakeShown(String &markdown, String &title) {
   return true;
 }
 
+
+bool jobStartUpdateCheck() {
+  updateFound = false;
+  Item it = {Kind::Update, "", nullptr, 0, false, true};
+  return start(it);
+}
+
+bool jobUpdateFound() {
+  if (!updateFound || busy) return false;
+  updateFound = false;  // once
+  return true;
+}
