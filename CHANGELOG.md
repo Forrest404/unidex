@@ -6,6 +6,13 @@ https://tools.unidex.shop/ (Update keeps your settings and files).
 
 ## Next release
 
+- **Updates over WiFi** (new): once a day, when you use it, the device looks for a new version, and the home screen
+  says **Update available**: **A** installs it (about 2 minutes; your notes, keys and settings stay), **B** asks again
+  tomorrow. Settings > Update looks now or installs, and turns the daily look off. A new version that doesn't start
+  is undone by itself. Devices need this version, put on over USB once, to update this way.
+- **Setup:** a simpler first start: a QR code for an OpenAI key, then the device's own WiFi, where a phone picks the
+  WiFi (home, or eduroam and work networks with a username) and pastes the key. On these screens A goes on and B
+  goes back.
 - **Time zones** ([#29](https://github.com/Forrest404/unidex/issues/29)): the device was London-only, so anywhere
   else the clock and calendar events were off by an hour or more. Now it shows the time where you are. Settings >
   Time zone picks one of 45 cities (summer time included); the Tools page and the Mac sync set it to your
