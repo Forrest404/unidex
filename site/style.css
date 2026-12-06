@@ -271,6 +271,7 @@ dialog.search::backdrop { background: color-mix(in srgb, var(--bg) 70%, transpar
 
 /* ---------- page header, link lists, steps ---------- */
 .page-head { margin-bottom: var(--s7); }
+.page-head:has(+ section > ol:first-child) { margin-bottom: var(--s5); }  /* steps straight after the intro (Install): no section title between them, so no big gap */
 .page-head h1 { padding-bottom: var(--s4); margin-bottom: var(--s5); border-bottom: var(--rule); }
 .page-head .actions, .button-row { display: flex; gap: var(--s3); flex-wrap: wrap; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 var(--s6); border-top: var(--rule); margin: 0 0 var(--s4); }
@@ -430,7 +431,7 @@ dialog.confirm .buttons { display: flex; gap: var(--s3); justify-content: flex-e
 @media (max-width: 560px) { .app-hero { flex-direction: column; align-items: flex-start; } .app-actions > * { flex: 1 1 100%; } }
 
 /* the setup video: a poster that opens YouTube (nothing is loaded from there until it's clicked) */
-.video { display: block; max-width: var(--text); margin: 0 0 var(--s5); text-decoration: none; }
+.video { display: block; max-width: var(--text); margin: 0 0 var(--s4); text-decoration: none; }  /* the same gap as after a paragraph */
 .video .poster { display: block; position: relative; }
 .video img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .video .poster::after { content: ""; position: absolute; right: 4%; bottom: 7%; width: max(32px, 7.8%); aspect-ratio: 1;
