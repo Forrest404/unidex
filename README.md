@@ -58,6 +58,8 @@ If unidex is useful to you, a star on GitHub helps other people find it.
 
 ## Getting started
 
+Prefer to watch? [The setup video](https://youtu.be/oIfskxtO0t4) goes through all of it in 7 minutes.
+
 **You'll need:**
 
 - the [Waveshare ESP32-S3-ePaper-1.54](https://docs.waveshare.com/ESP32-S3-ePaper-1.54) board, **V2** (or a

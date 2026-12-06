@@ -18,6 +18,8 @@ https://tools.unidex.shop/ (Update keeps your settings and files).
   Time zone picks one of 45 cities (summer time included); the Tools page and the Mac sync set it to your
   computer's zone whenever they set the clock. The Clock's alarms and world times, the Timetable, and calendars
   from the Tools page, the Mac and Settings > Sync all follow it. A new device, or one reset, is on London time.
+- **Website:** a [setup video](https://youtu.be/oIfskxtO0t4), on the Help and Install pages: the first start, an
+  OpenAI key, the calendar, and what to try first.
 
 ## v1.14.1 (31 October 2026)
 

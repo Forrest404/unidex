@@ -428,3 +428,14 @@ dialog.confirm .buttons { display: flex; gap: var(--s3); justify-content: flex-e
 .quiet-link { font-size: 13px; color: var(--muted); }
 @media (max-width: 900px) { .app-layout { grid-template-columns: 1fr; } .app-side { position: static; } .app-hero { gap: var(--s4); } }
 @media (max-width: 560px) { .app-hero { flex-direction: column; align-items: flex-start; } .app-actions > * { flex: 1 1 100%; } }
+
+/* the setup video: a poster that opens YouTube (nothing is loaded from there until it's clicked) */
+.video { display: block; max-width: var(--text); margin: 0 0 var(--s5); text-decoration: none; }
+.video .poster { display: block; position: relative; }
+.video img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.video .poster::after { content: ""; position: absolute; right: 4%; bottom: 7%; width: 7.8%; aspect-ratio: 1;
+  border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 20v24l20-12z' fill='%23f4f1ea'/%3E%3C/svg%3E") center / 100% no-repeat;
+  transition: background-color .15s; }
+.video:hover .poster::after { background-color: var(--red); }
+.video .cap { display: block; margin-top: var(--s2); color: var(--muted); font-size: 14px; }
+.video .cap b { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
