@@ -280,13 +280,13 @@ body.first .nav{display:none}.more{color:var(--accent);font-weight:600;text-deco
 <div class="card"><div class="ch"><i class="ic lilac"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r=".9"/></svg></i><div><div class="hrow"><h2>1. Your WiFi</h2><span class="tag" id="wWifiTag"></span></div><p class="hint" id="wWifiHint">Pick your network and type its password.</p></div></div>
 <div id="wNetBox"><div class="seg" role="radiogroup" aria-label="Kind of network"><label><input type="radio" name="wkind" value="home" checked><span>Home or hotspot</span></label><label><input type="radio" name="wkind" value="ent"><span>eduroam or work</span></label></div>
 <div class="near" id="wNear"></div>
-<label class="field"><span>Network name</span><input class="input" id="wSsid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label class="field"><span>Network name <i>(2.4 GHz)</i></span><input class="input" id="wSsid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <label class="field hidden" id="wUserBox"><span>Username <i>(usually your uni email)</i></span><input class="input" id="wUser" type="email" maxlength="128" placeholder="you@uni.ac.uk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <div class="field"><label for="wPass"><span>Password</span></label><div class="pw"><input class="input" id="wPass" type="password" maxlength="128" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="peek" id="wPeek">Show</button></div></div></div></div>
 <div class="card"><div class="ch"><i class="ic sand"><svg viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l8.5-8.5M16.5 7l2.5 2.5M14 9.5l2 2"/></svg></i><div><div class="hrow"><h2>2. OpenAI key</h2><span class="tag" id="wKeyTag"></span></div><p class="hint">Paste the key you just made. One key does it all: notes, their tidy-up and the assistant.</p></div></div>
 <label class="field"><span>Key <i>(starts with sk-)</i></span><input class="input" id="wKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
 <div class="finish"><button class="btn primary wide" id="wGo">Finish</button><p class="say" id="wSay" role="status"></p>
-<p class="hint" id="wTime">&nbsp;</p><p class="hint"><a class="more" href="#setup">More options</a>: more networks, Claude, ElevenLabs, GitHub.</p></div>
+<p class="hint" id="wTime">&nbsp;</p><p class="hint"><a class="more" href="#setup">More options</a>: more networks, your calendar, Claude, ElevenLabs, GitHub.</p></div>
 </div></section>
 <section id="tabNotes">
 <div class="top"><div><div class="sub">Voice notes on your unidex</div><h1>Notes.</h1></div><div class="pill" id="count">&nbsp;</div></div>
@@ -325,7 +325,7 @@ body.first .nav{display:none}.more{color:var(--accent);font-weight:600;text-deco
 <div id="nets"></div><button class="btn" id="addNet">+ Add a network</button>
 <div id="netForm" class="hidden"><h3 id="netTitle">Add a network</h3>
 <div class="seg" role="radiogroup" aria-label="Kind of network"><label><input type="radio" name="kind" value="home"><span>Home or hotspot</span></label><label><input type="radio" name="kind" value="ent"><span>eduroam or work</span></label></div>
-<label class="field"><span>Network name</span><input class="input" id="ssid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label class="field"><span>Network name <i>(2.4 GHz)</i></span><input class="input" id="ssid" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <div class="near" id="near"></div>
 <label class="field" id="userBox"><span>Username</span><input class="input" id="wuser" maxlength="128" placeholder="you@uni.ac.uk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <div class="field"><label for="wpass"><span>Password</span></label><div class="pw"><input class="input" id="wpass" type="password" maxlength="128" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="peek" id="peek">Show</button></div></div>

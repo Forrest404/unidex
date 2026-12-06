@@ -71,10 +71,12 @@ Prefer to watch? [The setup video](https://youtu.be/oIfskxtO0t4) goes through al
 **Then:**
 
 1. **Install.** Open **https://tools.unidex.shop/**, plug the board in, press one of its buttons so it's
-   awake, and click **Install**. There's nothing to download. The first time it starts, it shows the buttons, then
-   **Set it up**: a QR code for your phone's camera, which joins the device's own WiFi and opens its setup page
-   (see [Set up from your phone](#set-up-from-your-phone)), with the website's address underneath if you'd rather
-   use a computer.
+   awake, and click **Install**. There's nothing to download. The first time it starts, it shows the buttons, then a
+   QR code for making an OpenAI key (for voice notes and the assistant; press A if you have one, or don't want
+   one), then **Set it up**: a QR code for your phone's camera, which joins the device's own WiFi and opens a short
+   page where you pick your WiFi, paste the key and press Finish (More options opens the rest, see
+   [Set up from your phone](#set-up-from-your-phone)), with the website's address underneath if you'd rather use a
+   computer. On these screens A goes on and B goes back.
 2. **Set up the SD card.** Copy the contents of the [`starter`](starter) folder to the card (a few badges and an
    empty timetable) and put it in the board's slot.
 3. **Add your timetable.** Send your calendar from the website's
@@ -302,8 +304,7 @@ a store game to offload or delete it.
   for the Timetable. The row shows when it last synced.
 - **Sleep:** stay awake for 10, 20, 30 or 60 seconds after the last press.
 - **Battery saver:** **B** turns it on or off. On, it sleeps after 5 seconds at most, the Pet doesn't blink, the Clock
-  counts every 10 seconds (each second for a timer's last 10), and the phone portal stops sooner. Use it when you want
-  the battery to last.
+  counts every 10 seconds (each second for a timer's last 10). Use it when you want the battery to last.
 - **Volume:** the speaker, for playing notes and the reminder chime. **B** is louder, **hold B** quieter, with a
   chime at each step; 0 turns it off.
 - **Alert sound:** off, and a reminder falling due still shows on screen but doesn't chime (nor do apps). The

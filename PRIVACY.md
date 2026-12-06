@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 1 December 2026
+Last updated: 6 December 2026
 
 This explains what personal data unidex handles, where it goes, and your rights. It covers the unidex firmware,
 the website at [tools.unidex.shop](https://tools.unidex.shop) and the app store. "I", "me" and "my" mean Forrest,
@@ -107,8 +107,8 @@ Turn the daily look off in Settings > Update (hold B); you can still look there 
   on the screen and in its QR code). A phone that joins can read, search, play, copy and delete your notes and
   recordings, change settings, and save WiFi networks and keys, straight from the device: nothing goes over the
   internet. Keys and passwords are never sent back to the page (a key shows as its last 4 characters). Anyone who
-  can see the screen can join while it's on, so close it when you're done; it also switches off by itself after 5
-  minutes unused. Before it starts from Settings, the device looks for nearby WiFi names to suggest them; it keeps
+  can see the screen can join while it's on, so close it when you're done; it also switches off by itself after 3
+  minutes unused (20 minutes at most). Before it starts from Settings, the device looks for nearby WiFi names to suggest them; it keeps
   nothing of that scan. If WiFi is saved, it then joins it for the Apps tab: it downloads the app store's list from
   tools.unidex.shop (saved on the card), and the apps you choose to install. Nothing about you or your device is
   sent with those downloads.
