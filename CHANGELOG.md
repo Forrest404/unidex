@@ -4,7 +4,7 @@ What changed in each release, in short. The full notes are on the
 [releases page](https://github.com/Forrest404/unidex/releases). To update, use
 https://tools.unidex.shop/ (Update keeps your settings and files).
 
-## Next release
+## v1.15 (6 December 2026)
 
 - **Updates over WiFi** (new): once a day, when you use it, the device looks for a new version, and the home screen
   says **Update available**: **A** installs it (about 2 minutes; your notes, keys and settings stay), **B** asks again
@@ -18,6 +18,11 @@ https://tools.unidex.shop/ (Update keeps your settings and files).
   Time zone picks one of 45 cities (summer time included); the Tools page and the Mac sync set it to your
   computer's zone whenever they set the clock. The Clock's alarms and world times, the Timetable, and calendars
   from the Tools page, the Mac and Settings > Sync all follow it. A new device, or one reset, is on London time.
+- **The agent** can save a note: say what to write down and it's tidied up and saved like a recorded one. The home
+  screen shows a small WiFi mark while the WiFi is on.
+- **Timetable, Notes, Reminders and Clock:** clearer screens. A header says where you are when there's more than
+  fits (3/12, 1/2), messages fit their pop-ups, a note or reminder that hasn't been sent says what it's waiting for,
+  an event a week or more away shows its date, and all-day and past-midnight events read right.
 - **Website:** a [setup video](https://youtu.be/oIfskxtO0t4), on the Help and Install pages: the first start, an
   OpenAI key, the calendar, and what to try first.
 
