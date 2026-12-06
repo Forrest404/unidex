@@ -24,6 +24,7 @@ void storeDelete(const String &id);
 void storeUnsend(const String &id);  // drops the .md and .gh only: the recording waits to be sent again
 std::vector<NoteInfo> storeList();                   // newest first
 String storeTitleOf(const String &markdown);         // the front matter title
+String storeSummaryOf(const String &id);             // its one-line summary ("> [!summary] ..."), "" if none
 
 // A 44-byte WAV header for 16 kHz 16-bit mono with `dataBytes` of samples.
 void storeWavHeader(uint8_t *out, uint32_t dataBytes);

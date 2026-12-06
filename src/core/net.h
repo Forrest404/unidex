@@ -10,6 +10,7 @@ const char *netBegin();    // starts connecting and returns at once (netConnect(
 void netOff();
 void netClaim(bool on);  // background work (a note sending) owns the WiFi: others must not turn it off
 bool netClaimed();
+bool netRadioOn();  // the WiFi radio is on now, for whatever (the home screen shows a mark): cheap, any task
 
 // One piece of a request body: text, a buffer, or the rest of an open file.
 struct NetPart {

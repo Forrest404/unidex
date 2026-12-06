@@ -1,7 +1,8 @@
 # The agent without the network: X AGENTREPLY plays the model's answer, and each action is done as it would be. A
 # timer, an alarm and all alarms off (asked first, yes), the stopwatch, a reminder added, ticked off and deleted
 # (asked first: no, then yes), an event, settings (asked first), opening an app, and what it refuses: an app or an
-# action it doesn't have, a bad answer, too many actions. Your alarms and settings are put back (keep); the reminder
+# action it doesn't have, a bad answer, too many actions, and a note (with the test build's fake tidy-up: titled
+# "Test", not sent; removed afterwards). Your alarms and settings are put back (keep); the reminder
 # is deleted and the event's line removed from /myevents.csv. Needs a card.
 keep clk_al1
 keep clk_al2
@@ -66,6 +67,14 @@ shot ag-dark
 x AGENTREPLY {"say":"","actions":[{"do":"setting","name":"dark_screen","value":"off"}]}
 press b
 expect detail=agent:answer:0:|+ Dark screen off
+notes mark
+fake 1
+x AGENTREPLY {"say":"Noted","actions":[{"do":"note","text":"Agent walkthrough test note"}]}
+expect detail=agent:answer:0:Noted|+ Note saved: Test
+fake 0
+notes removenew 1
+x AGENTREPLY {"say":"","actions":[{"do":"note","text":" "}]}
+expect detail=agent:answer:0:|x A note needs words
 x AGENTREPLY {"say":"Your next class is Maths at 11:00","actions":[]}
 expect detail=agent:answer:0:Your next class is Maths at 11:00
 shot ag-answer

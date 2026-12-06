@@ -22,16 +22,16 @@ namespace agent {
 
 enum Kind {
   TIMER, TIMER_STOP, ALARM, ALARMS_OFF, STOPWATCH, REMINDER, REMINDER_DONE, REMINDER_DELETE, EVENT, OPEN, SETTING,
-  KIND_COUNT
+  NOTE, KIND_COUNT
 };
 static const char *const KIND_NAMES[] = {"timer",         "timer_stop",      "alarm", "alarms_off", "stopwatch", "reminder",
-                                         "reminder_done", "reminder_delete", "event", "open",       "setting"};
+                                         "reminder_done", "reminder_delete", "event", "open",       "setting",   "note"};
 enum Setting { VOLUME, ALERT_SOUND, RINGTONE, DARK_SCREEN, SLEEP_AFTER, SETTING_COUNT };
 static const char *const SETTING_NAMES[] = {"volume", "alert_sound", "ringtone", "dark_screen", "sleep_after"};
 static const char *const APP_NAMES[] = {"timetable", "notes", "reminders", "clock", "pet",
                                         "badge",     "games", "apps",      "settings"};
 static const int APP_COUNT = sizeof APP_NAMES / sizeof *APP_NAMES;
-static const int MAX_ACTIONS = 5, MAX_SAY = 200, MAX_TITLE = 120, MAX_EVENT_TITLE = 60;
+static const int MAX_ACTIONS = 5, MAX_SAY = 200, MAX_TITLE = 120, MAX_EVENT_TITLE = 60, MAX_NOTE = 2000;
 static const long MAX_TIMER = 24 * 3600L;
 
 // An action as the model wrote it: its "do", then its other fields, every value as text.
@@ -50,7 +50,7 @@ struct Action {
   long seconds = 0;                 // TIMER
   int hour = -1, minute = 0;        // ALARM
   clocks::Repeat repeat = clocks::ONCE;
-  std::string text;                 // a title (REMINDER*, EVENT), the app (OPEN), start/stop/reset (STOPWATCH)
+  std::string text;                 // a title (REMINDER*, EVENT), the app (OPEN), start/stop/reset (STOPWATCH), a note
   std::string due;                  // REMINDER: "YYYY-MM-DD HH:MM", "YYYY-MM-DD" or ""
   std::string date, location;       // EVENT: "YYYY-MM-DD"
   int start = -1, end = -1;         // EVENT: minutes from midnight (-1, -1: all day)
@@ -174,6 +174,11 @@ inline bool validate(const Raw &r, Action &a, std::string &why) {
       if (a.end <= a.start) a.end = a.start + 60 < 1440 ? a.start + 60 : 1440;  // an hour, unless it said
       return true;
     }
+    case NOTE:  // what to note, as said (the tidy-up makes the note of it)
+      a.text = trim(r.get("text"));
+      if (a.text.empty()) return why = "A note needs words", false;
+      if (a.text.size() > (size_t)MAX_NOTE) a.text = trim(a.text.substr(0, MAX_NOTE));
+      return true;
     case OPEN:
       a.text = lower(trim(r.get("app")));
       for (const char *n : APP_NAMES)
@@ -258,6 +263,7 @@ inline std::string doneText(const Action &a) {
     }
     case OPEN: return "Open " + a.text;
     case SETTING: return settingText(a);
+    case NOTE: return "Note: " + oneLine(a.text, 30);
     default: return "";
   }
 }
@@ -317,6 +323,7 @@ struct State {
   std::vector<std::string> reminders;  // open ones: "Call Sam (due 2026-10-29 17:00)"
   std::string clock;                   // "timer 4 min left; alarm 7:00 weekdays on; stopwatch stopped"
   std::string settings;                // "volume 5, alert_sound on, ringtone Chime, dark_screen off, sleep_after 20"
+  std::vector<std::string> notes;      // the latest notes, newest first: "2026-10-30 14:05 Bus: The bus leaves at 8"
 };
 
 inline std::string context(const State &s) {
@@ -329,7 +336,28 @@ inline std::string context(const State &s) {
   if (s.reminders.empty()) t += " none";
   for (const std::string &x : s.reminders) t += "\n- " + x;
   t += "\nClock: " + s.clock + "\nSettings: " + s.settings + "\n";
-  return t;
+  t += "Latest notes (date, title: summary), newest first:";
+  if (s.notes.empty()) t += " none";
+  for (const std::string &x : s.notes) t += "\n- " + x;
+  return t + "\n";
+}
+
+// What the model gets as the message: the words, and, asked again soon after an answer, that exchange first (what
+// was said, answered and done), so "make it 10 minutes" can change what was just done.
+inline std::string message(const std::string &words, const std::string &prevHeard, const std::string &prevSaid,
+                           const std::vector<std::string> &prevDone) {
+  std::string m;
+  if (!prevHeard.empty()) {
+    m = "Just before, they said: \"" + oneLine(prevHeard, 300) + "\"\nYou answered: \"" + oneLine(prevSaid, 300) + "\"";
+    if (!prevDone.empty()) {
+      m += "\nAnd the device did:";
+      for (const std::string &d : prevDone) m += "\n- " + d;
+    }
+    m += "\nNow they say: ";
+  } else {
+    m = "They said: ";
+  }
+  return m + oneLine(words, 1000);
 }
 
 // The instructions: what it can do and how to answer. The device's state follows them (context()).
@@ -353,6 +381,8 @@ static const char *const PROMPT =
     "- {\"do\":\"event\",\"title\":\"Football\",\"date\":\"2026-10-31\",\"start\":\"14:00\",\"end\":\"15:30\","
     "\"location\":\"\"}  add to the calendar; leave start and end out for all day\n"
     "- {\"do\":\"open\",\"app\":\"timetable|notes|reminders|clock|pet|badge|games|apps|settings\"}\n"
+    "- {\"do\":\"note\",\"text\":\"The bus leaves at 8 from Park Road\"}  save a note of what they said (\"take "
+    "a note\", \"note that\", \"write down\"): the text in their words, without the \"take a note\" part\n"
     "- {\"do\":\"setting\",\"name\":\"volume\",\"value\":\"3\"}  names: volume (0-10), alert_sound (on/off: chimes "
     "for reminders), ringtone (Chime, Bell, Rise, Beeps, Ripple), dark_screen (on/off), sleep_after (10, 20, 30 "
     "or 60 seconds)\n"
@@ -364,7 +394,9 @@ static const char *const PROMPT =
     "so say what will happen (\"Volume to 4?\", \"Delete Call Sam?\"), not that it's done.\n"
     "- Times and dates are local; work out \"tomorrow\", \"Saturday\", \"in 20 minutes\" from Now below.\n"
     "- For a question, answer in \"say\" with no actions; use the device's state below when it's about their "
-    "day, reminders, alarms or settings.\n"
+    "day, reminders, alarms, settings or notes (you only see the latest notes' titles and summaries).\n"
+    "- If there's an exchange from just before, the new words may build on it: \"make it 10 minutes\" changes the "
+    "timer just set (set it again), it doesn't add another.\n"
     "- Don't invent actions that aren't listed.\n"
     "Examples:\n"
     "\"turn the volume up to 4\" -> {\"say\":\"Volume to 4?\",\"actions\":[{\"do\":\"setting\","

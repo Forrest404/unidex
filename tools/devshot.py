@@ -298,6 +298,14 @@ class Run:
             self.dev.cmd(f"X {w[0].upper()} {w[1]}")
         elif w[0] == "notes" and w[1] == "mark":  # remember which notes are on the card now (for "sweeponly new")
             self.marked = set(self.note_ids())
+        elif w[0] == "notes" and w[1] == "removenew":  # "notes removenew <n>": exactly n notes made since "notes
+            # mark" (a problem if not), and they're removed (never a note this run didn't make)
+            new = [i for i in self.note_ids() if i not in self.marked]
+            if len(new) != int(w[2]):
+                self.problems.append(f"expected {w[2]} new notes, found {len(new)}")
+            for i in new:
+                for ext in (".md", ".gh", ".wav"):
+                    self.dev.cmd(f"X RMFILE /notes/{i}{ext}")
         elif w[0] == "sweeponly":  # fake syncs touch only these notes; "new" = the ones made since "notes mark"
             prefix = w[1] if len(w) > 1 else ""
             if prefix == "new":

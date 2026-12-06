@@ -9,6 +9,7 @@
 #include "usbsync.h"
 #include "theme.h"
 #include "logo.h"
+#include "net.h"
 #include "../apps/apps.h"
 #include "../apps/agent/agent.h"
 #include "../apps/notes/job.h"
@@ -59,10 +60,17 @@ static void drawBolt(int16_t x, int16_t y) {
   display.fillTriangle(x + 3, y + 5, x + 7, y + 5, x + 3, y + 12, BLACK);
 }
 
+// The WiFi mark, 17 px wide and 9 tall, with its bottom middle (the dot) at (cx, cy): shown while the radio is on.
+static void drawWifi(int16_t cx, int16_t cy) {
+  for (int16_t r : {8, 7, 4, 3}) display.drawCircleHelper(cx, cy, r, 0x3, BLACK);  // two arcs, 2 px thick
+  display.fillCircle(cx, cy, 1, BLACK);
+}
+
 // Top right of the home header: "14:32  87%", with a bolt before it on USB power.
 // Either text part is left out when it isn't known.
 static int shownMinute = -1;  // the minute the home clock shows, -1 = none
 static char shownLine[40];    // the selected app's status line as last drawn
+static bool shownWifi;        // the WiFi mark is on screen
 
 // The home header: the time on the left, the battery (and a bolt while charging) on the right.
 static void drawStatus() {
@@ -83,7 +91,14 @@ static void drawStatus() {
     w = textWidth(text);
     drawRight(text, 16);
   }
-  if (batteryCharging()) drawBolt(display.width() - MARGIN - w - (w ? 12 : 7), 5);
+  int16_t left = display.width() - MARGIN - w - (w ? 5 : 0);  // where the next mark ends, going left
+  if (batteryCharging()) {
+    left -= 7;
+    drawBolt(left, 5);
+    left -= 5;
+  }
+  shownWifi = netRadioOn();  // (only while WiFi is on: a note sending, a sync, the agent, an app online)
+  if (shownWifi) drawWifi(left - 9, 15);
 }
 
 static void appStatus(const App *a, char *out, size_t len) {
@@ -490,7 +505,8 @@ void launcherPoll() {
     char line[sizeof shownLine];
     appStatus(APPS[selected], line, sizeof line);
     const bool minuteChanged = clockValid() && clockLocal().tm_min != shownMinute;
-    if (changed || toastOver || minuteChanged || strcmp(line, shownLine) != 0) displayTick(drawHome);
+    if (changed || toastOver || minuteChanged || netRadioOn() != shownWifi || strcmp(line, shownLine) != 0)
+      displayTick(drawHome);
     // An update: offered if one is known (at most once a minute: it reads settings), else looked for once a day in
     // the background, and offered as soon as that finds one.
     if (!updatePrompt && (!updateLookAt || millis() - updateLookAt >= 60000)) {

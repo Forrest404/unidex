@@ -32,6 +32,8 @@ static const uint32_t LISTEN_SECONDS = 15;  // a request is a sentence or two
 enum Screen : uint8_t { IDLE, WORKING, ANSWER, ASKING };
 static uint8_t screen;           // (RAM only: after a deep sleep it's IDLE, "hold B to ask")
 static String heard, said, step;  // what you said, the answer, what it's doing now
+static uint32_t answeredAt;       // when the answer showed: asked again within FOLLOW_MS, it builds on it
+static const uint32_t FOLLOW_MS = 180000;
 static std::vector<String> lines;            // "+ Timer 10:00", "x No app "Mail""
 static std::vector<agent::Action> waiting;   // big changes, asked one at a time
 static int openAfter = -1;                   // an app to open once the answer's done (APPS index)
@@ -134,6 +136,16 @@ static String doAction(const agent::Action &a) {
     case agent::REMINDER_DONE:
     case agent::REMINDER_DELETE: err = remindersFinish(a.text, a.kind == agent::REMINDER_DELETE); break;
     case agent::EVENT: err = timetableAddEvent(agent::eventLine(a).c_str()); break;
+    case agent::NOTE: {  // tidied up, saved and sent now, while the WiFi's still on (as a recording would be)
+      const String id = storeNewId();
+      String title;
+      step = "Saving the note...";
+      if (launcherShowing(&agentApp)) displayShow(draw, false);
+      err = jobSaveText(id, a.text.c_str(), title);
+      if (!err) return "+ Note saved: " + title;
+      if (storeReadNote(id).length()) return "+ Note saved (" + String(err) + ")";  // only the tidy-up or push failed
+      break;
+    }
     case agent::OPEN: {
       const int i = appIndex(a.text.c_str());
       if (i < 0) err = "No such app";
@@ -218,6 +230,7 @@ static void answer(const String &reply) {
     else lines.push_back(doAction(a));
   }
   if (!said.length()) said = lines.empty() && waiting.empty() ? "Done" : "";
+  answeredAt = millis();
   settle();
 }
 
@@ -245,6 +258,18 @@ static String systemText() {
            audioVolume(), audioAlertsMuted() ? "off" : "on", audioRingtoneName(audioRingtone()),
            display.inverted ? "on" : "off", powerSleepSeconds());
   s.settings = settings;
+  for (const NoteInfo &n : storeList()) {  // the latest notes: when, title, summary
+    if (s.notes.size() >= 10) break;
+    if (!n.text) continue;  // (still waiting to be transcribed)
+    String line = n.id.length() >= 13 && isdigit((unsigned char)n.id[0])
+                      ? n.id.substring(0, 4) + "-" + n.id.substring(4, 6) + "-" + n.id.substring(6, 8) + " " +
+                            n.id.substring(9, 11) + ":" + n.id.substring(11, 13) + " "
+                      : String();
+    line += n.title;
+    const String summary = storeSummaryOf(n.id);
+    if (summary.length()) line += ": " + summary;
+    s.notes.push_back(agent::oneLine(asciiText(line).c_str(), 220));
+  }
   return String(agent::PROMPT) + "\n" + agent::context(s).c_str();
 }
 
@@ -257,8 +282,22 @@ static void fail(const char *why) {
   show(ANSWER);
 }
 
-// From the words on: WiFi, the model, then its answer. `samples` (if any) are transcribed first and given back.
-static void think(int16_t *samples, size_t count) {
+// The answer on screen now, if asking again should build on it (asked from it, within FOLLOW_MS).
+struct Before {
+  std::string heard, said;
+  std::vector<std::string> done;
+};
+static Before before(bool follow) {
+  Before b;
+  if (!follow || screen != ANSWER || !heard.length() || millis() - answeredAt > FOLLOW_MS) return b;
+  b.heard = heard.c_str(), b.said = said.c_str();
+  for (const String &l : lines) b.done.push_back(l.c_str());
+  return b;
+}
+
+// From the words on: WiFi, the model, then its answer. `samples` (if any) are transcribed first and given back. The
+// WiFi stays on until the answer's actions are done (a note is tidied up and sent then).
+static void think(int16_t *samples, size_t count, const Before &b) {
   working("Connecting...");
   netClaim(true);  // the WiFi is ours until the answer's back: Notes' background sends wait
   powerHold();
@@ -279,13 +318,17 @@ static void think(int16_t *samples, size_t count) {
   String reply;
   if (!err) {
     working("Thinking...");
-    err = cloudAgent(systemText().c_str(), heard, reply);
+    const std::string message = agent::message(heard.c_str(), b.heard, b.said, b.done);
+#if UNIDEX_DEV
+    Serial.printf("XA %s\n", message.c_str());  // test build: what the model is sent (after the device's state)
+#endif
+    err = cloudAgent(systemText().c_str(), message.c_str(), reply);
   }
+  if (!err) answer(reply);
   netOff();
   netClaim(false);
   powerRelease();
-  if (err) return fail(err);
-  answer(reply);
+  if (err) fail(err);
 }
 
 // Why it can't listen now, or nullptr.
@@ -298,20 +341,25 @@ static const char *cantListen() {
   return nullptr;
 }
 
-void agentListen() {
+// Records while B is held, then thinks. follow: asked again from the answer, which it may build on.
+static void listen(bool follow) {
+  const Before b = before(follow);
   heard = "";
   if (const char *why = cantListen()) return fail(why);
   int16_t *samples;
   size_t count;
   if (const char *err = recordWhileHeld(LISTEN_SECONDS, samples, count)) return fail(err);
-  think(samples, count);
+  think(samples, count, b);
 }
 
+void agentListen() { listen(false); }  // (from the home screen: a fresh start)
+
 #if UNIDEX_DEV
-void agentAsk(const char *words) {
+void agentAsk(const char *words) {  // from the answer on screen, it builds on it, as hold B there does
+  const Before b = before(launcherShowing(&agentApp));
   heard = words;
   if (const char *why = cantListen()) return fail(why);
-  think(nullptr, 0);
+  think(nullptr, 0, b);
 }
 
 void agentReply(const char *json) {
@@ -353,7 +401,7 @@ static Redraw onButton(Event e) {
     return full ? Redraw::Full : Redraw::None;  // (a dark screen needs a full refresh)
   }
   if (e == Event::AShort) return Redraw::Exit;
-  if (e == Event::BLong) agentListen();
+  if (e == Event::BLong) listen(true);
   return Redraw::None;
 }
 

@@ -39,5 +39,9 @@ bool jobStartUpdateCheck();
 bool jobUpdateFound();
 JobStatus jobStatus();
 size_t jobStackLeft();  // bytes of the job's stack never used so far (0 before it first runs)
+// A note from words already known (the agent's "take a note ..."): tidied up, saved and pushed as a recording's would
+// be, here and now (blocking: WiFi should be up, for the tidy-up and GitHub). nullptr, or why not; its title in `title`.
+// Not while the job is busy.
+const char *jobSaveText(const String &id, const String &words, String &title);
 // No card and no GitHub: the finished note is shown once instead of kept. True (and filled) if one is waiting.
 bool jobTakeShown(String &markdown, String &title);

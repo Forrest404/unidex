@@ -109,6 +109,14 @@ int main() {
             !refused(raw("send_email")).empty(),
         "a setting or an action it doesn't have is refused");
 
+  // --- notes ---
+  check(ok(raw("note", {{"text", "  The bus leaves at 8 from Park Road "}}), a) && a.kind == NOTE &&
+            a.text == "The bus leaves at 8 from Park Road" && !needsAsking(a),
+        "a note keeps the words as said, and doesn't ask first");
+  check(!refused(raw("note", {{"text", " "}})).empty(), "a note of nothing is refused");
+  ok(raw("note", {{"text", std::string(3000, 'x')}}), a);
+  check(a.text.size() == (size_t)MAX_NOTE, "a very long note is cut to 2000 characters");
+
   // --- asking first, and the words ---
   int asks = 0;
   for (int k = 0; k < KIND_COUNT; k++) {
@@ -149,6 +157,17 @@ int main() {
         "the device's state, as lines");
   State none;
   check(context(none).find("clock isn't set") != std::string::npos, "an unset clock is said");
+  s.notes = {"2026-10-30 14:05 Bus: The bus leaves at 8"};
+  const std::string withNotes = context(s);
+  check(withNotes.find("Latest notes") != std::string::npos && withNotes.find("- 2026-10-30 14:05 Bus") != std::string::npos &&
+            context(none).find("newest first: none") != std::string::npos,
+        "the latest notes are listed (or none)");
+  check(message("set a timer for 5 minutes", "", "", {}) == "They said: set a timer for 5 minutes",
+        "a fresh request is just the words");
+  const std::string follow = message("make it 10", "set a timer for 5 minutes", "Timer set", {"+ Timer 5:00"});
+  check(follow.find("Just before, they said: \"set a timer for 5 minutes\"") == 0 &&
+            follow.find("- + Timer 5:00") != std::string::npos && follow.find("Now they say: make it 10") != std::string::npos,
+        "asked again: the exchange before, then the new words");
   int listed = 0;
   for (const char *k : KIND_NAMES) listed += std::string(PROMPT).find(std::string("\"do\":\"") + k + "\"") != std::string::npos;
   check(listed == KIND_COUNT, "the instructions show every action");

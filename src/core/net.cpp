@@ -104,6 +104,8 @@ const char *netConnect() {
 
 static volatile bool claimed;
 void netClaim(bool on) { claimed = on; }
+bool netRadioOn() { return WiFi.getMode() != WIFI_OFF; }  // (the driver's own state: also Meet, the hotspot, apps)
+
 bool netClaimed() { return claimed; }
 
 void netOff() {

@@ -125,6 +125,8 @@ static const char *const NO_SPEECH = "Heard nothing";  // finish(): a recording 
 static const char *const NOTHING_KEPT = "Heard nothing: recording kept";  // finish(): nothing heard, the audio stays
 static const char *const FULL_PUSHED = "Card full: on GitHub", *const FULL_SHOWN = "Card full: shown, not saved";
 
+static const char *finishWords(const String &id, NoteText &note, bool onCard, String &title);
+
 // Transcribe (from the audio parts), tidy up, save and push one note. WiFi must be up.
 // Returns nullptr or the reason it stopped; `title` gets the note's title.
 static const char *finish(const String &id, const NetPart *audio, int nParts, bool onCard, String &title) {
@@ -146,6 +148,11 @@ static const char *finish(const String &id, const NetPart *audio, int nParts, bo
     }
     return NO_SPEECH;
   }
+  return finishWords(id, note, onCard, title);
+}
+
+// The rest of a note once its words are known (note.transcript): tidy up, save, push.
+static const char *finishWords(const String &id, NoteText &note, bool onCard, String &title) {
   publish(JobStep::Tidying);
   const char *cleanupErr = cloudCleanup(note, localIso(id));  // on failure the raw transcript is kept
   title = note.title;
@@ -264,6 +271,22 @@ static void runNote(Item &it) {
   else if (saved) snprintf(result, sizeof result, "%s (kept)", err);
   else snprintf(result, sizeof result, "%s: not kept", err);
   publish(JobStep::Idle, result);
+}
+
+const char *jobSaveText(const String &id, const String &words, String &title) {
+  if (busy) return "Still saving a note";
+  const bool onCard = storageCardMount();
+  int wrote = 0;
+  if (onCard && !settlePushed(wrote)) return CARD_FULL;
+  setNote(id.c_str());
+  NoteText note;
+  note.transcript = words;
+  const char *err = finishWords(id, note, onCard, title);
+  char result[48];
+  if (!err) snprintf(result, sizeof result, "Saved: %s", title.c_str()), petNotice(PetNotice::NoteSaved);
+  else snprintf(result, sizeof result, "%s", err);
+  publish(JobStep::Idle, result);  // Notes' line says how it went, as for a recording
+  return err;
 }
 
 static void runSweep(const Item &it) {

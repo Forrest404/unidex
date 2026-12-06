@@ -17,6 +17,7 @@ JobStatus jobStatus() { JobStatus s = {}; return s; }
 size_t jobStackLeft() { return 0; }
 bool jobTakeShown(String &, String &) { return false; }
 static const char *NO = "Not in the demo";
+const char *jobSaveText(const String &, const String &, String &) { return NO; }
 const char *cloudTranscribe(const NetPart *, int, String &) { return NO; }
 const char *cloudTranscribeKey() { return "openai_key"; }
 const char *cloudTranscribeMissing() { return nullptr; }

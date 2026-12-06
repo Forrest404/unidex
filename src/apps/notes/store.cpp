@@ -139,6 +139,19 @@ static String readTitle(const String &id) {
   return storeTitleOf(buf);
 }
 
+String storeSummaryOf(const String &id) {
+  fs::File f = storageOpen(path(id, ".md").c_str());
+  if (!f) return "";
+  static char buf[1536];  // the summary follows the front matter, near the top
+  const size_t n = f.readBytes(buf, sizeof buf - 1);
+  buf[n] = 0;
+  const char *at = strstr(buf, "> [!summary] ");
+  if (!at) return "";
+  at += 13;
+  const char *end = strchr(at, '\n');
+  return end ? String(at).substring(0, end - at) : String(at);
+}
+
 std::vector<NoteInfo> storeList() {
   std::vector<NoteInfo> notes;
   if (!storageExists(DIR)) return notes;  // opening a missing folder logs an error onto the USB line

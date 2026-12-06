@@ -284,9 +284,9 @@ const char *cloudCleanup(NoteText &note, const String &nowLocal) {
   return nullptr;
 }
 
-const char *cloudAgent(const char *system, const String &words, String &reply) {
+const char *cloudAgent(const char *system, const String &message, String &reply) {
   const bool claude = credHas("anthropic_key");  // Claude if its key is saved, else OpenAI
-  return askModel(claude, system, "They said: " + words.substring(0, 1000), 600, reply);
+  return askModel(claude, system, message.substring(0, 3000), 600, reply);
 }
 
 static String yamlText(const String &s) {  // inside double quotes
