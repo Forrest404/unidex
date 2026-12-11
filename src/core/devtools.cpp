@@ -313,6 +313,9 @@ bool devUsb(const char *l) {
       powerAlive();  // hundreds of files take longer than the watchdog's 30 s
     }
     Serial.printf("OK X NOTES %d\n", n);
+  } else if (!strncmp(c, "AGENTSAID ", 10)) {  // X AGENTSAID <words>: what the next X AGENTREPLY shows as heard
+    agentSaid(c + 10);
+    Serial.println("OK X AGENTSAID");
   } else if (!strncmp(c, "AGENTREPLY ", 11)) {  // X AGENTREPLY <json>: as if the agent's model answered this
     agentReply(c + 11);
     Serial.println("OK X AGENTREPLY");
@@ -325,6 +328,10 @@ bool devUsb(const char *l) {
     const SyncResult r = calendarSync();
     Serial.printf("OK X CALSYNC clock=%s link=%d calendar=%s events=%d\n", r.clock ? r.clock : "ok", r.link,
                   r.calendar ? r.calendar : "ok", r.events);
+  } else if (!strcmp(c, "CHECKS")) {  // X CHECKS: the first start's checks of what's saved, over what's on screen
+    settingsShowChecks();
+    launcherInterrupt(&settingsApp);
+    Serial.println("OK X CHECKS");
   } else if (!strncmp(c, "FETCH", 5)) {  // X FETCH [<id>]: the store's list, or an app installed from it, over WiFi
 #if UNIDEX_EMU
     Serial.println("ERR");  // no WiFi in the browser

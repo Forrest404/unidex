@@ -41,6 +41,9 @@
 //                        "OK X CLOCKSAY <what it would show>", e.g. "Timer 8:00"
 //   X CALSYNC         -> what Settings > Sync does: "OK X CALSYNC clock=<ok|reason> link=<0|1> calendar=<ok|reason>
 //                        events=<n>"
+//   X AGENTSAID <words> -> the words the next X AGENTREPLY shows as heard ("You: ..."), instead of "(test)"
+//   X CHECKS          -> the "Checking" screen the first start shows once a phone has saved the setup: WiFi, then
+//                        each saved key. With FAKE on nothing is asked and every check passes; "OK X CHECKS"
 //   X FETCH [<id>]    -> over WiFi, the store's list to the card, or the app <id> installed from it (as the phone
 //                        portal does): "OK X FETCH <ok|reason>"
 //   X HANG            -> the main loop stops for good: the loop watchdog restarts the device after 30 s

@@ -16,4 +16,5 @@ void agentListen();
 #if UNIDEX_DEV
 void agentAsk(const char *words);   // test build, X AGENT: as if said (the network part for real)
 void agentReply(const char *json);  // test build, X AGENTREPLY: as if the model answered this (no network)
+void agentSaid(const char *words);  // test build, X AGENTSAID: the words that reply shows as heard
 #endif

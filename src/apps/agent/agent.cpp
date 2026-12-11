@@ -362,8 +362,12 @@ void agentAsk(const char *words) {  // from the answer on screen, it builds on i
   think(nullptr, 0, b);
 }
 
+static String testSaid;  // X AGENTSAID's words, shown as heard by the next X AGENTREPLY
+void agentSaid(const char *words) { testSaid = words; }
+
 void agentReply(const char *json) {
-  heard = "(test)";
+  heard = testSaid.length() ? testSaid : String("(test)");
+  testSaid = "";
   answer(json);
 }
 

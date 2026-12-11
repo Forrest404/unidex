@@ -413,6 +413,7 @@ const char *cloudPush(const String &name, const String &markdown, String &path) 
 const char *cloudTest(const char *what, String &detail) {
   if (netClaimed()) return phoneOn() ? "busy: the phone hotspot is on" : "busy: a note is sending";
   if (const char *err = netConnect()) return err;
+  if (devFakeCloud()) return nullptr;  // test build: nothing is asked, so every check passes
   String body;
   const char *err = nullptr;
   int status = 0;
