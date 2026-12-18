@@ -379,7 +379,34 @@ static int l_print(lua_State *s) {
 }
 
 // --- unidex.http (permission "wifi") ---
-static int l_get(lua_State *s) {
+// Checks the headers an app gave ({Name = "value"}, optional) and leaves them alone: raises a Lua error on a bad
+// one, before anything is allocated. Returns whether one of them is Content-Type.
+static bool checkHeaders(lua_State *s, int at) {
+  if (lua_isnoneornil(s, at)) return false;
+  luaL_checktype(s, at, LUA_TTABLE);
+  bool hasType = false;
+  int count = 0;
+  size_t bytes = 0;
+  lua_pushnil(s);
+  while (lua_next(s, at)) {
+    if (lua_type(s, -2) != LUA_TSTRING || lua_type(s, -1) != LUA_TSTRING)
+      return luaL_error(s, "http: headers are a table of text, {Name = \"value\"}");
+    size_t nameLen, valueLen;
+    const char *name = lua_tolstring(s, -2, &nameLen), *value = lua_tolstring(s, -1, &valueLen);
+    if (!apps::headerOk(name, nameLen, value, valueLen)) return luaL_error(s, "http: can't send that header (%s)", name);
+    bytes += nameLen + valueLen + 4;
+    if (++count > apps::MAX_HEADERS || bytes > apps::MAX_HEADER_BYTES)
+      return luaL_error(s, "http: too many headers (up to %d, %d bytes in all)", apps::MAX_HEADERS,
+                        (int)apps::MAX_HEADER_BYTES);
+    if (apps::sameHeader(name, nameLen, "content-type")) hasType = true;
+    lua_pop(s, 1);
+  }
+  return hasType;
+}
+
+// One request for an app: `method` to the address in argument 1, with the headers table in argument `headersAt`
+// and `payload` as its body. Returns status, body to Lua, or nil and the reason.
+static int httpCall(lua_State *s, const char *method, int headersAt, const char *payload, size_t payloadLen) {
   if (!(perms & apps::PERM_WIFI)) return luaL_error(s, "http: the app needs the \"wifi\" permission");
   size_t n;
   const char *url = luaL_checklstring(s, 1, &n);
@@ -387,10 +414,14 @@ static int l_get(lua_State *s) {
   for (size_t i = 0; i < n; i++)
     if ((uint8_t)url[i] <= ' ' || url[i] == 127) return luaL_error(s, "http: no spaces in the address");
   const char *hostStart = url + 8, *slash = strchr(hostStart, '/');
-  const String host = slash ? String(hostStart).substring(0, slash - hostStart) : String(hostStart);
+  const size_t hostLen = slash ? (size_t)(slash - hostStart) : strlen(hostStart);
+  for (size_t i = 0; i < hostLen; i++)
+    if (!isalnum((unsigned char)hostStart[i]) && hostStart[i] != '.' && hostStart[i] != '-')
+      return luaL_error(s, "http: bad host name");
+  const bool hasType = checkHeaders(s, headersAt);  // (every Lua error is raised by here, before a String exists)
+
+  const String host = String(hostStart).substring(0, hostLen);
   const String path = slash ? String(slash) : String("/");
-  for (char c : host)
-    if (!isalnum((unsigned char)c) && c != '.' && c != '-') return luaL_error(s, "http: bad host name");
   const char *why = batteryTooLow();
   if (!why && netClaimed()) why = "WiFi busy (a note is sending)";
   if (!why) why = netConnect();
@@ -401,8 +432,22 @@ static int l_get(lua_State *s) {
     lua_pushstring(s, why);
     return 2;
   }
+  String headers = "User-Agent: unidex-app\r\n";
+  if (!lua_isnoneornil(s, headersAt)) {
+    lua_pushnil(s);
+    while (lua_next(s, headersAt)) {
+      headers += lua_tostring(s, -2);
+      headers += ": ";
+      headers += lua_tostring(s, -1);
+      headers += "\r\n";
+      lua_pop(s, 1);
+    }
+  }
+  if (payload && !hasType) headers += "Content-Type: application/json\r\n";
+  const NetPart part = NetPart::bytes(payload, payloadLen);
   String body;
-  const int status = netHttps(host.c_str(), "GET", path.c_str(), "User-Agent: unidex-app\r\n", nullptr, 0, body, 32768);
+  const int status = netHttps(host.c_str(), method, path.c_str(), headers, payload ? &part : nullptr, payload ? 1 : 0,
+                              body, 32768);
   callStart = millis();  // the wait doesn't count against the app's 2 s
   if (status < 0) {
     lua_pushnil(s);
@@ -412,6 +457,17 @@ static int l_get(lua_State *s) {
   lua_pushinteger(s, status);
   lua_pushlstring(s, body.c_str(), body.length());
   return 2;
+}
+
+// unidex.http.get(url, headers)
+static int l_get(lua_State *s) { return httpCall(s, "GET", 2, nullptr, 0); }
+
+// unidex.http.post(url, body, headers)
+static int l_post(lua_State *s) {
+  size_t len;
+  const char *payload = luaL_checklstring(s, 2, &len);
+  if (len > apps::MAX_POST) return luaL_error(s, "http: a body up to %d KB", (int)(apps::MAX_POST / 1024));
+  return httpCall(s, "POST", 3, payload, len);
 }
 
 // --- unidex.wifi (permission "wifi"): the networks nearby, by name; never their addresses ---
@@ -572,7 +628,7 @@ static int setup(lua_State *s) {
                            {"list", l_list},     {"remove", l_remove}, {nullptr, nullptr}};
   luaL_newlib(s, DATA);
   lua_setfield(s, -2, "data");
-  const luaL_Reg HTTP[] = {{"get", l_get}, {nullptr, nullptr}};
+  const luaL_Reg HTTP[] = {{"get", l_get}, {"post", l_post}, {nullptr, nullptr}};
   luaL_newlib(s, HTTP);
   lua_setfield(s, -2, "http");
   const luaL_Reg WIFI[] = {{"scan", l_scan}, {nullptr, nullptr}};
