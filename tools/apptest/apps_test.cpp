@@ -103,6 +103,8 @@ int main() {
   check(check(m, "hello") == nullptr, "an app for api 5 (unidex.chime) is fine");
   m.api = 6;
   check(check(m, "hello") == nullptr, "an app for api 6 (unidex.climate) is fine");
+  m.api = 7;
+  check(check(m, "hello") == nullptr, "an app for api 7 (http headers and post) is fine");
   m = good();
   m.api = API_LEVEL + 1;
   check(strcmp(check(m, "hello"), "needs newer firmware") == 0, "a newer api level is refused");
@@ -119,6 +121,24 @@ int main() {
   m = good();
   m.type = "game";
   check(check(m, "hello") != nullptr, "unknown types fail");
+  {
+    auto header = [](const char *name, const char *value) { return headerOk(name, strlen(name), value, strlen(value)); };
+    check(header("Authorization", "Bearer abc.DEF-123_xyz=="), "an Authorization header can be sent");
+    check(header("X-Api-Key", "k") && header("accept", "application/json") && header("Content-Type", "text/plain"),
+          "ordinary headers can be sent");
+    check(header("X-Empty", ""), "a header may have an empty value");
+    check(!header("", "x") && !header("Bad Name", "x") && !header("Bad:Name", "x"), "a header's name is one word");
+    check(!header("X-A", "one\r\nHost: other") && !header("X-A", "one\ntwo") && !header("X-A\r\nX-B", "v"),
+          "a line break can't start a second header");
+    check(!headerOk("X-A", 3, "a\0b", 3) && !header("X-A", "caf\xc3\xa9") && !header("X-A", "tab\there"),
+          "a header's value is printable ASCII");
+    check(!header("Host", "example.com") && !header("host", "example.com") && !header("Content-Length", "0") &&
+          !header("CONNECTION", "keep-alive") && !header("Transfer-Encoding", "chunked") && !header("User-Agent", "x"),
+          "the headers the device writes itself can't be set");
+    check(!header("X-0123456789012345678901234567890123456789", "v"), "a header's name is up to 40 characters");
+    check(!headerOk("X-A", 3, std::string(MAX_HEADER_BYTES + 1, 'a').c_str(), MAX_HEADER_BYTES + 1),
+          "a header's value has a limit");
+  }
   m = good();
   m.permissions = {"wifi"};
   check(check(m, "hello") == nullptr && m.perms == PERM_WIFI, "the wifi permission is known");
