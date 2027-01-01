@@ -8,7 +8,7 @@
 
 namespace apps {
 
-const int API_LEVEL = 6;                // what this firmware offers (unidex.api)
+const int API_LEVEL = 7;                // what this firmware offers (unidex.api)
 const size_t MAX_FILE = 64 * 1024;      // one file, code or data
 const size_t MAX_APP = 512 * 1024;      // an app's code and assets
 const size_t MAX_DATA = 512 * 1024;     // an app's data/ folder
@@ -39,6 +39,36 @@ inline bool nameOk(const char *s, size_t len) {
   return true;
 }
 inline bool nameOk(const char *s) { return nameOk(s, strlen(s)); }
+
+// --- unidex.http: the request headers and body an app may send (API 7) ---
+const int MAX_HEADERS = 8;              // headers in one request
+const size_t MAX_HEADER_NAME = 40;      // one header's name
+const size_t MAX_HEADER_BYTES = 2048;   // every "Name: value\r\n" line of one request together
+const size_t MAX_POST = 8 * 1024;       // a POST's body
+
+inline bool sameHeader(const char *name, size_t len, const char *lower) {
+  if (strlen(lower) != len) return false;
+  for (size_t i = 0; i < len; i++)
+    if ((name[i] >= 'A' && name[i] <= 'Z' ? name[i] + 32 : name[i]) != lower[i]) return false;
+  return true;
+}
+
+// One request header from an app. The name is letters, digits, '-' and '_'; the value is printable ASCII, so
+// neither can hold a line break and start a second header or a second request. The headers the device writes
+// itself (and the ones that would change how the request is framed) can't be set.
+inline bool headerOk(const char *name, size_t nameLen, const char *value, size_t valueLen) {
+  if (!nameLen || nameLen > MAX_HEADER_NAME || valueLen > MAX_HEADER_BYTES) return false;
+  for (size_t i = 0; i < nameLen; i++) {
+    const char c = name[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'))
+      return false;
+  }
+  for (size_t i = 0; i < valueLen; i++)
+    if (value[i] < ' ' || value[i] > '~') return false;
+  for (const char *own : {"host", "content-length", "connection", "transfer-encoding", "user-agent"})
+    if (sameHeader(name, nameLen, own)) return false;
+  return true;
+}
 
 inline bool endsWith(const char *s, const char *tail) {
   const size_t n = strlen(s), t = strlen(tail);

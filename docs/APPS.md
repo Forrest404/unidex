@@ -122,13 +122,21 @@ Only the app's own `data/` folder. Names use a-z, 0-9, `.`, `_` and `-`.
 | `unidex.frame(ms)` | API 3: shows `draw()` now, mid-function, as an animation frame, then waits `ms` (up to 1000). At most 60 a call; the screen and the wait don't count against the app's time. |
 | `unidex.chime()` | API 5: plays the device's chime (about half a second) and returns true, or false if it was skipped: Settings > Alert sound is off, it already chimed less than a second ago, or the speaker is busy (a recording). At Volume 0 it plays silently. The chime doesn't count against the app's time. |
 | `unidex.climate()` | API 6: a table with `temperature_c` (°C) and `humidity_rh` (% relative humidity) from the board's sensor, or `nil` and the reason if it can't be read. Takes about 20 ms. The sensor is inside the device, so it reads a few degrees over the room, more while charging or on WiFi, and is slow to follow a change of room. |
-| `unidex.api` | The API level of this firmware: 6 from v1.13, with `unidex.climate` (5 before it, after v1.10; 4 before `unidex.chime`, 3 before games, 2 before `unidex.frame`, 1 before `unidex.wifi`). |
+| `unidex.api` | The API level of this firmware: 7 with headers and `post` in `unidex.http` (6 before it, from v1.13, with `unidex.climate`; 5 before that, after v1.10; 4 before `unidex.chime`, 3 before games, 2 before `unidex.frame`, 1 before `unidex.wifi`). |
 
 ### The network (permission `"wifi"`)
 
 `unidex.http.get(url)` returns `status, body`. HTTPS only, up to 32 KB of reply, 15 seconds, and it blocks the
 screen while it works. The device refuses it on a low battery. Apps never see the saved WiFi password or any
-key, and can't ask for one.
+of the device's own keys, and can't ask for one.
+
+From API 7, `unidex.http.get(url, headers)` takes a table of request headers, such as
+`{ Authorization = "Bearer " .. token }`, and `unidex.http.post(url, body, headers)` sends `body` (text, up to
+8 KB) and returns the same `status, body`. A post is sent as `application/json` unless the headers give another
+`Content-Type`. Up to 8 headers and 2 KB of them in all; names are letters, digits, `-` and `_`, values are
+printable ASCII, and `Host`, `Content-Length`, `Connection`, `Transfer-Encoding` and `User-Agent` can't be set. A
+key an app sends is one its user gave it (in a file in its folder or its `data/`), for a service of their own:
+the app's README must say which key it needs, where it is kept and where it is sent.
 
 `unidex.wifi.scan()` (API 2) lists the WiFi networks nearby, up to 64: a table of `{ssid=, rssi=, security=}`
 (security: `open`, `WEP`, `WPA`, `WPA2`, `WPA2-E` or `WPA3`), hidden networks left out, one entry per access point
